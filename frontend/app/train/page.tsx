@@ -6,19 +6,31 @@ export default function Train() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    async function startCamera() {
+    const video = videoRef.current;
+    if (!video) return;
+    let disposed = false;
+    let stream: MediaStream | undefined;
+
+    const startCamera = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           video: true,
         });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+        if (disposed) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
         }
+        video.srcObject = stream;
       } catch (err) {
         console.error("Camera error:", err);
       }
-    }
+    };
     startCamera();
+    return () => {
+      disposed = true;
+      stream?.getTracks().forEach((track) => track.stop());
+      video.srcObject = null;
+    };
   }, []);
 
   return (

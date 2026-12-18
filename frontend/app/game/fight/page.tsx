@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 
 /* ---------------- TYPES ---------------- */
@@ -124,6 +124,14 @@ const LOOT_TABLE: Record<BiomeKey, { shield: Item; helmet: Item; weapon: Item }>
 
 /* ---------------- PAGE ---------------- */
 export default function FightPage() {
+  return (
+    <Suspense fallback={null}>
+      <Fight />
+    </Suspense>
+  );
+}
+
+function Fight() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const biome = (searchParams.get("biome") as BiomeKey) || "forest";

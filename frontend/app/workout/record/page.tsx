@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 // Simple exercise mapping for your 5 STR levels
@@ -68,6 +68,14 @@ type ConfettiPiece = {
 };
 
 export default function WorkoutRecordPage() {
+  return (
+    <Suspense fallback={null}>
+      <WorkoutRecord />
+    </Suspense>
+  );
+}
+
+function WorkoutRecord() {
   const sp = useSearchParams();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 

@@ -1,12 +1,13 @@
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY!,
-});
-
 export async function POST(req: Request) {
+  if (!process.env.OPENAI_API_KEY) {
+    return NextResponse.json({ error: "Image generation is disabled" }, { status: 503 });
+  }
+
   try {
+    const openai = new OpenAI();
     const body = await req.json();
     const { name, atk, hp, biome } = body;
 
@@ -22,12 +23,13 @@ Style: 2D pixel sprite, retro game, transparent background, high contrast, cente
     const image = await openai.images.generate({
       model: "gpt-image-1",
       prompt,
-      size: "512x512",
+      size: "1024x1024",
     });
 
-    return NextResponse.json({
-      imageUrl: image.data[0].url,
-    });
+    const result = image.data?.[0];
+    const imageUrl = result?.url ?? (result?.b64_json && `data:image/png;base64,${result.b64_json}`);
+    if (!imageUrl) throw new Error("No image returned");
+    return NextResponse.json({ imageUrl });
   } catch (error) {
     console.error("IMAGE API ERROR:", error);
     return NextResponse.json(
