@@ -8,6 +8,8 @@
 
 Can a model trained on body landmarks count valid repetitions more reliably than hand-written rules? The current web app uses a rule-based counter. The plan is to train a custom exercise classifier, compare it with that baseline and bring the game to mobile.
 
+**[Read the full project plan and mobile game vision →](docs/README.md)** for the workout design, machine learning experiments and milestones for an offline mobile release.
+
 ## What you can play today
 
 | Feature | How it works |
