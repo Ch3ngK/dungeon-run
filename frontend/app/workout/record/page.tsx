@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { chooseArmChain, type PosePoint } from "@/lib/pose/arm-chain";
+import { advancePushupStage } from "@/lib/pose/pushup-counter";
 
 // Simple exercise mapping for your 5 STR levels
 type ExerciseKind = "pushup" | "dips" | "pullup";
@@ -23,6 +24,8 @@ const LM = {
   RIGHT_WRIST: 16,
   LEFT_HIP: 23,
   RIGHT_HIP: 24,
+  LEFT_ANKLE: 27,
+  RIGHT_ANKLE: 28,
 } as const;
 
 type MPPoint = PosePoint;
@@ -64,7 +67,8 @@ function pickSide(
 type PickedSide = {
   point: MPPoint;
   side: "left" | "right";
-}
+};
+
 type ConfettiPiece = {
   id: number;
   x: number;
@@ -92,11 +96,12 @@ function WorkoutRecord() {
 
   const [landmarks, setLandmarks] = useState<MPPoint[] | null>(null);
   const [selectedSides, setSelectedSides] = useState<{
-    shoulder: PickedSide["side"] | null;
-    elbow: PickedSide["side"] | null;
-    wrist: PickedSide["side"] | null;
+    shoulder: "left" | "right" | null;
+    elbow: "left" | "right" | null;
+    wrist: "left" | "right" | null;
   } | null>(null);
   const [elbowAngle, setElbowAngle] = useState<number | null>(null);
+  const [bodyAngle, setBodyAngle] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +113,8 @@ function WorkoutRecord() {
   const gain = useMemo(() => Number(sp.get("gain") ?? "5"), [sp]);
   const exercise = useMemo(() => levelToExercise(level), [level]);
 
-  // ✅ Quotes feature (every 5 reps)
+  const [torsoInclination, setTorsoInclination] = useState<number | null>(null);
+
   const quotes = useMemo(
     () => [
       "No pain, no gain.",
@@ -359,9 +365,15 @@ function WorkoutRecord() {
 
       pose.onResults((res: any) => {
         if (!res?.poseLandmarks) {
+          if (exercise === "pushup") {
+            localStage = "unknown";
+            setStage("unknown");
+          }
           setLandmarks(null);
           setSelectedSides(null);
           setElbowAngle(null);
+          setBodyAngle(null);
+          setTorsoInclination(null);
           return;
         }
 
@@ -393,11 +405,42 @@ function WorkoutRecord() {
         });
         const hipPick = pickSide(L[LM.LEFT_HIP], L[LM.RIGHT_HIP]);
         const hip = hipPick?.point;
+        const bodyHip =
+          arm?.side === "left"
+            ? L[LM.LEFT_HIP]
+            : arm?.side === "right"
+            ? L[LM.RIGHT_HIP]
+            : undefined;
+        const ankle =
+          arm?.side === "left"
+            ? L[LM.LEFT_ANKLE]
+            : arm?.side === "right"
+            ? L[LM.RIGHT_ANKLE]
+            : undefined;
 
         if (!shoulder || !elbow || !wrist) {
+          if (exercise === "pushup") {
+            localStage = "unknown";
+            setStage("unknown");
+          }
           setElbowAngle(null);
+          setBodyAngle(null);
+          setTorsoInclination(null);
           return;
         }
+        const video = videoRef.current;
+        let currentTorsoInclination: number | null = null;
+
+        if (bodyHip && video && video?.videoWidth > 0 && video?.videoHeight > 0) {
+          const dx = Math.abs(shoulder.x - bodyHip.x) * video.videoWidth;
+          const dy = Math.abs(shoulder.y - bodyHip.y) * video.videoHeight;
+          currentTorsoInclination = Math.atan2(dy, dx) * (180 / Math.PI);
+          setTorsoInclination(currentTorsoInclination);
+        } else {
+          setTorsoInclination(null);
+        }
+
+        setBodyAngle(bodyHip && ankle ? angleDeg(shoulder, bodyHip, ankle) : null);
 
         // basic visibility check
         const visOk =
@@ -417,7 +460,6 @@ function WorkoutRecord() {
             nextStage = "up";
             localReps += 1;
 
-            // ✅ features
             maybeShowQuote(localReps);
             maybeTriggerFx(localReps);
           }
@@ -428,17 +470,30 @@ function WorkoutRecord() {
 
           ok = ok && (!!hip ? (hip.visibility ?? 1) > 0.35 : true);
 
-          const downThresh = exercise === "dips" ? 95 : 100;
-          const upThresh = exercise === "dips" ? 165 : 160;
+          if (exercise === "pushup") {
+            const transition = advancePushupStage(
+              localStage,
+              a,
+              currentTorsoInclination
+            );
+            nextStage = transition.stage;
+            if (transition.repCompleted) {
+              localReps += 1;
+              maybeShowQuote(localReps);
+              maybeTriggerFx(localReps);
+            }
+          } else {
+            const downThresh = 95;
+            const upThresh = 165;
 
-          if (a <= downThresh) nextStage = "down";
-          if (a >= upThresh && localStage === "down") {
-            nextStage = "up";
-            localReps += 1;
+            if (a <= downThresh) nextStage = "down";
+            if (a >= upThresh && localStage === "down") {
+              nextStage = "up";
+              localReps += 1;
 
-            // ✅ features
-            maybeShowQuote(localReps);
-            maybeTriggerFx(localReps);
+              maybeShowQuote(localReps);
+              maybeTriggerFx(localReps);
+            }
           }
         }
 
@@ -566,9 +621,17 @@ function WorkoutRecord() {
                     </b>
                   </div>
                   <div style={{ marginTop: 4 }}>
+                    Torso inclination:{" "}
+                    {torsoInclination === null ? "—" : `${torsoInclination.toFixed(1)}°`}
+                  </div>
+                  <div style={{ marginTop: 4 }}>
                     Selected sides: shoulder {selectedSides?.shoulder ?? "—"}, elbow{" "}
                     {selectedSides?.elbow ?? "—"}, wrist {selectedSides?.wrist ?? "—"}
                     Elbow angle: {elbowAngle === null ? "—" : `${elbowAngle.toFixed(1)}°`}
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    Body angle (shoulder–hip–ankle):{" "}
+                    {bodyAngle === null ? "—" : `${bodyAngle.toFixed(1)}°`}
                   </div>
                   {!landmarks ? (
                     <div style={{ marginTop: 6 }}>No pose landmarks</div>
