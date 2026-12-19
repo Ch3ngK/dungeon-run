@@ -4,9 +4,10 @@ Use this guide to teach applied computer vision and machine learning through a f
 
 ## Current checkpoint
 
-- **Completed** — Module 0 repository audit and Module 1 lessons 1.1–1.8. The learner practised pure functions, player types, immutable updates, XP, exercise rewards, combat, JSON validation and Vitest.
-- **Last verified** — 49 tests in seven files cover the game logic and a workout → level-up → save/load → combat sequence. This is a historical result. Run the suite before reporting the current count.
-- **Next** — Module 2, Lesson 2.1, understanding MediaPipe's 33 body landmarks. No Module 2 assignment has been attempted yet.
+- **Completed** — Module 0 repository audit; Module 1 lessons 1.1–1.8; Module 2 lessons 2.1, 2.3, 2.5, 2.6 and 2.8; Module 3, Lesson 3.1. Lesson 2.8 added a web pose inspector with a 0.65 visibility cutoff, per-landmark coordinates and visibility, selected-side labels and the elbow angle. The learner checked it with the camera and confirmed side selection looked correct. Lesson 3.1 added a same-side shoulder–elbow–wrist selector using a 0.5 per-joint visibility gate and average visibility to choose between eligible chains. Lessons 2.2 and 2.4 were skipped. Lesson 2.7's final explain-back was skipped.
+- **Last verified** — 53 tests in eight files pass, including the game logic and synthetic arm-chain selection cases. `npx tsc --noEmit` passes.
+- **Last implementation check** — ESLint still reports existing `any` errors and a hook dependency warning in the recorder. The learner observed extra rep detections; counter thresholds and phase rules remain unchanged and can be revisited later.
+- **Next** — Module 3, Lesson 3.2: verify elbow-angle geometry with synthetic landmarks before adding more movement rules.
 - **Still separate** — The simulator and tested functions are independent of the live workout rewards. JSON round trips are tested. Connecting these functions to persistent browser storage and the camera flow remains future work.
 
 When resuming, compare this checkpoint with the latest user message, saved files, tests and any lesson notes. Resume an unfinished attempt before introducing another exercise. If the user has moved ahead, follow the latest evidence. After a verified lesson, update only this checkpoint with what passed, what remains and the next small task when repository edits are in scope. For a read-only review, give the checkpoint in chat. Keep private observations and raw samples out of this file.

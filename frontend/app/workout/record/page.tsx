@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { chooseArmChain, type PosePoint } from "@/lib/pose/arm-chain";
 
 // Simple exercise mapping for your 5 STR levels
 type ExerciseKind = "pushup" | "dips" | "pullup";
@@ -24,7 +25,7 @@ const LM = {
   RIGHT_HIP: 24,
 } as const;
 
-type MPPoint = { x: number; y: number; z?: number; visibility?: number };
+type MPPoint = PosePoint;
 
 function angleDeg(a: MPPoint, b: MPPoint, c: MPPoint) {
   // angle at b from ba to bc
@@ -46,14 +47,24 @@ function angleDeg(a: MPPoint, b: MPPoint, c: MPPoint) {
 function pickSide(
   l: MPPoint | undefined,
   r: MPPoint | undefined
-): MPPoint | undefined {
-  // prefer higher visibility; fallback to whichever exists
+): PickedSide | undefined {
   const lv = l?.visibility ?? 0;
   const rv = r?.visibility ?? 0;
-  if (l && r) return lv >= rv ? l : r;
-  return l ?? r;
+
+  if (l && r) {
+    return lv >= rv
+      ? { point: l, side: "left" }
+      : { point: r, side: "right" };
+  }
+  if (l) return { point: l, side: "left" };
+  if (r) return { point: r, side: "right" };
+  return undefined;
 }
 
+type PickedSide = {
+  point: MPPoint;
+  side: "left" | "right";
+}
 type ConfettiPiece = {
   id: number;
   x: number;
@@ -79,6 +90,13 @@ function WorkoutRecord() {
   const sp = useSearchParams();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  const [landmarks, setLandmarks] = useState<MPPoint[] | null>(null);
+  const [selectedSides, setSelectedSides] = useState<{
+    shoulder: PickedSide["side"] | null;
+    elbow: PickedSide["side"] | null;
+    wrist: PickedSide["side"] | null;
+  } | null>(null);
+  const [elbowAngle, setElbowAngle] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -340,17 +358,46 @@ function WorkoutRecord() {
       });
 
       pose.onResults((res: any) => {
-        if (!res?.poseLandmarks) return;
+        if (!res?.poseLandmarks) {
+          setLandmarks(null);
+          setSelectedSides(null);
+          setElbowAngle(null);
+          return;
+        }
 
         const L = res.poseLandmarks as MPPoint[];
+        setLandmarks(L);
 
         // pick best side
-        const shoulder = pickSide(L[LM.LEFT_SHOULDER], L[LM.RIGHT_SHOULDER]);
-        const elbow = pickSide(L[LM.LEFT_ELBOW], L[LM.RIGHT_ELBOW]);
-        const wrist = pickSide(L[LM.LEFT_WRIST], L[LM.RIGHT_WRIST]);
-        const hip = pickSide(L[LM.LEFT_HIP], L[LM.RIGHT_HIP]);
+        const arm = chooseArmChain(
+          {
+            shoulder: L[LM.LEFT_SHOULDER],
+            elbow: L[LM.LEFT_ELBOW],
+            wrist: L[LM.LEFT_WRIST],
+          },
+          {
+            shoulder: L[LM.RIGHT_SHOULDER],
+            elbow: L[LM.RIGHT_ELBOW],
+            wrist: L[LM.RIGHT_WRIST],
+          }
+        );
 
-        if (!shoulder || !elbow || !wrist) return;
+        const shoulder = arm?.shoulder;
+        const elbow = arm?.elbow;
+        const wrist = arm?.wrist;
+
+        setSelectedSides({
+          shoulder: arm?.side ?? null,
+          elbow: arm?.side ?? null,
+          wrist: arm?.side ?? null,
+        });
+        const hipPick = pickSide(L[LM.LEFT_HIP], L[LM.RIGHT_HIP]);
+        const hip = hipPick?.point;
+
+        if (!shoulder || !elbow || !wrist) {
+          setElbowAngle(null);
+          return;
+        }
 
         // basic visibility check
         const visOk =
@@ -377,6 +424,7 @@ function WorkoutRecord() {
           ok = ok && !!hip;
         } else {
           const a = angleDeg(shoulder, elbow, wrist);
+          setElbowAngle(a);
 
           ok = ok && (!!hip ? (hip.visibility ?? 1) > 0.35 : true);
 
@@ -501,6 +549,43 @@ function WorkoutRecord() {
               <>
                 {!ready && <div style={S.loading}>Opening camera...</div>}
                 <video ref={videoRef} muted playsInline style={S.video} />
+
+                <div style={S.poseInspector}>
+                  <div style={{ fontWeight: 800, marginBottom: 6 }}>
+                    Pose inspector
+                  </div>
+                  <div>
+                    Visible landmarks (&gt; 0.65):{" "}
+                    <b>
+                      {landmarks?.filter(
+                        (point) =>
+                          typeof point.visibility === "number" &&
+                          point.visibility > 0.65
+                      ).length ?? 0}
+                      /{landmarks?.length ?? 33}
+                    </b>
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    Selected sides: shoulder {selectedSides?.shoulder ?? "—"}, elbow{" "}
+                    {selectedSides?.elbow ?? "—"}, wrist {selectedSides?.wrist ?? "—"}
+                    Elbow angle: {elbowAngle === null ? "—" : `${elbowAngle.toFixed(1)}°`}
+                  </div>
+                  {!landmarks ? (
+                    <div style={{ marginTop: 6 }}>No pose landmarks</div>
+                  ) : (
+                    <div style={S.poseLandmarkList}>
+                      {landmarks.map((point, index) => (
+                        <div key={index}>
+                          {index}: x {point.x.toFixed(3)}, y {point.y.toFixed(3)},
+                          z {typeof point.z === "number" ? point.z.toFixed(3) : "—"},
+                          vis {typeof point.visibility === "number"
+                            ? point.visibility.toFixed(3)
+                            : "—"}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 {/* Confetti layer */}
                 <div style={S.confettiLayer}>
@@ -630,6 +715,28 @@ const S: Record<string, React.CSSProperties> = {
     height: "100%",
     objectFit: "cover",
     transform: "scaleX(-1)", // mirror selfie camera
+  },
+  poseInspector: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    zIndex: 2,
+    width: 260,
+    maxWidth: "calc(100% - 20px)",
+    maxHeight: 190,
+    overflow: "hidden",
+    padding: "8px 10px",
+    border: "2px solid rgba(255,255,255,0.85)",
+    background: "rgba(0,0,0,0.78)",
+    color: "white",
+    fontSize: 11,
+    textAlign: "left",
+  },
+  poseLandmarkList: {
+    marginTop: 6,
+    maxHeight: 132,
+    overflowY: "auto",
+    whiteSpace: "nowrap",
   },
   hud: {
     position: "absolute",
