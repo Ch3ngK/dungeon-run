@@ -32,7 +32,8 @@ The form indicator mainly reflects landmark visibility. The [workout reward](fro
 
 ## Roadmap
 
-- [ ] **Make rewards testable.** Simulate repetitions without a camera and test that incomplete or rejected movements earn no rewards.
+- [x] **Test game rewards without a camera.** Simulate valid and rejected push-ups at `/debug` during development. Run `npm test` from `frontend/` to check the [game logic](frontend/lib/game/).
+- [ ] **Connect validated reps to live rewards.** Withhold rewards for incomplete movements, lost tracking and sessions with zero accepted reps.
 - [ ] **Improve push-ups and add squats.** Visualise landmarks, track movement phases and handle poor visibility, partial reps and lost tracking.
 - [ ] **Build a labelled dataset.** Record timestamped landmark sequences by default, keep raw video out of exports and label exercise type, movement phase and rep boundaries.
 - [ ] **Train and compare models.** Start with logistic regression and random forests for push-up, squat and idle classification. Compare the full pipeline with the rule-based counter on held-out sessions and participants.

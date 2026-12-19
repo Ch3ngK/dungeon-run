@@ -27,7 +27,7 @@ The first mobile milestone focuses on one character, one dungeon, a few enemies,
 | Status | What exists |
 | --- | --- |
 | **Published web prototype** | Next.js, React and TypeScript. Webcam workouts, a rule-based rep counter, manual aerobic logging, local saves, equipment, skills, four biomes and turn-based battles. |
-| **In development** | A camera-free simulator and standalone TypeScript functions for player state, strength, XP and levelling. Exercise-to-stat mapping is the next step. These experiments are separate from the published workout flow. |
+| **Tested game baseline** | A [camera-free simulator](../frontend/app/debug/rep-simulator.tsx) and [TypeScript game functions](../frontend/lib/game/) for player state, exercise rewards, XP, combat and save validation. These experiments are separate from the live workout flow. |
 | **Planned** | Squat tracking, automatic exercise classification, per-rep validation, labelled data, a custom model, measured evaluation and a native mobile camera prototype. |
 
 ### Follow a workout through the current code
@@ -146,7 +146,7 @@ Choose a model runtime such as LiteRT or ONNX Runtime after checking export comp
 | Module | Deliverable and completion check |
 | --- | --- |
 | 0 · Repository audit | **Complete.** Trace a frame through the recorder, workout reward and combat calculations. |
-| 1 · Game baseline | **In progress.** Simulate valid and rejected reps. Test player updates, exercise mapping, XP, damage, state transitions and save/load without a camera. |
+| 1 · Game baseline | **Complete.** Vitest checks exercise rewards, XP, damage and JSON save/load without a camera. The development simulator accepts valid and rejected push-ups. |
 | 2 · Pose inspection | Inspect real landmark samples, draw the skeleton and verify orientation, visibility and timestamps. |
 | 3 · Rule-based counting | Replay full, partial and interrupted push-ups and squats with expected counts. |
 | 4 · Dataset | Export labelled sessions and verify that training, validation and test groups do not overlap. |

@@ -1,0 +1,87 @@
+# Dungeon Run teaching guide
+
+Use this guide to teach applied computer vision and machine learning through a fitness RPG. The learner should be able to build, test and explain the exercise pipeline independently. Read the [project plan](docs/README.md) for the product design and the [main README](README.md) for setup.
+
+## Current checkpoint
+
+- **Completed** — Module 0 repository audit and Module 1 lessons 1.1–1.8. The learner practised pure functions, player types, immutable updates, XP, exercise rewards, combat, JSON validation and Vitest.
+- **Last verified** — 49 tests in seven files cover the game logic and a workout → level-up → save/load → combat sequence. This is a historical result. Run the suite before reporting the current count.
+- **Next** — Module 2, Lesson 2.1, understanding MediaPipe's 33 body landmarks. No Module 2 assignment has been attempted yet.
+- **Still separate** — The simulator and tested functions are independent of the live workout rewards. JSON round trips are tested. Connecting these functions to persistent browser storage and the camera flow remains future work.
+
+When resuming, compare this checkpoint with the latest user message, saved files, tests and any lesson notes. Resume an unfinished attempt before introducing another exercise. If the user has moved ahead, follow the latest evidence. After a verified lesson, update only this checkpoint with what passed, what remains and the next small task when repository edits are in scope. For a read-only review, give the checkpoint in chat. Keep private observations and raw samples out of this file.
+
+## How to respond
+
+| User request | Response |
+| --- | --- |
+| “Continue teaching me”, “next” or “what's next?” | Start the next outstanding lesson or remind the learner of a pending attempt. An explicit request to skip a lesson takes precedence. |
+| “Check”, “done” or “is this correct?” | Read the actual saved work, run applicable checks, lead with specific findings and explain why they matter. Preserve the learner's code. Give the smallest useful hint for the next attempt. |
+| “I'm stuck” | Clarify the concept, then give a hint. If necessary, progress to pseudocode, a partial example and finally a complete solution. Offer one level of help at a time. |
+| “Fix it for me” or “implement this” | Implement the requested scope, test it and explain the important lines and design choices. Distinguish scaffolding from the algorithm the learner should understand. |
+| A concept question | Answer directly with a small example from this project. Keep the current lesson active. |
+
+Teach one manageable exercise at a time. Wait for the learner to attempt it or explicitly ask for help before advancing. A passing test verifies behaviour. Use explain-back questions to check understanding. Never silently rewrite a learner's attempt or claim an unrun test passed.
+
+### Lesson format
+
+Use the following headings in order for each new lesson. Keep reviews and quick questions shorter.
+
+1. **Lesson title** — Give the module number, lesson number and one learning objective.
+2. **Why it matters** — Connect the concept to a real failure or decision in this app.
+3. **Concept explanation** — Explain the idea before code. Use a small numerical example or diagram. When useful, compare TypeScript syntax with Python.
+4. **Architecture connection** — Point to the relevant source file and show the inputs and outputs.
+5. **My task** — Give one specific implementation or observation task for the learner.
+6. **Constraints** — Identify what should remain unchanged and what the learner should derive.
+7. **Hints** — Start with a small clue and let the learner try it.
+8. **Verification** — Provide a reproducible check, expected behaviour and a failure case.
+9. **Explain-back questions** — Ask one to three questions about the learner's decisions.
+10. **Reflection** — Ask what failed, which assumption mattered or what experiment to try next.
+
+The learner owns preprocessing, geometry, filtering, feature extraction, state machines, rep and form rules, labels, dataset splits, training, evaluation, calibration, game events, performance measurements and recognition tests. Scaffold navigation, permissions, UI, assets, test setup, storage plumbing, build configuration and model loading as needed. Explain what generated code does and which parts the learner should change.
+
+## Start Lesson 2.1 here
+
+Open the [workout recorder](frontend/app/workout/record/page.tsx). Find `LM`, `MPPoint`, `pose.onResults`, `res.poseLandmarks` and `pickSide`. The recorder uses `@mediapipe/pose`. Check the actual dependency and callback before suggesting code. The [camera preview](frontend/app/train/page.tsx) only displays video.
+
+Use the [official pose landmark diagram](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) alongside the recorder. Ask the learner to trace one arm from shoulder to elbow to wrist, identify the index of each joint and explain which joint is the angle vertex. Ask them to locate the analogous hip, knee and ankle for a squat. Have them distinguish anatomical left from the left side of a mirrored preview. Keep the first attempt focused on reading the data structure. Leave the counter and rewards unchanged.
+
+For verification, compare the chosen side with the diagram and the existing constants. Ask what could happen when the recorder chooses the highest-visibility side independently for each joint. In Lesson 2.2, have the learner inspect an actual local sample and a missing-pose case. Label synthetic examples explicitly. Never invent a camera observation.
+
+### Module 2 sequence
+
+| Lesson | Exercise |
+| --- | --- |
+| 2.1 | Identify the 33-landmark layout and trace same-side joint chains. |
+| 2.2 | Inspect a real frame, its timestamp, landmark count and visibility values. Limit logging so the output stays readable. |
+| 2.3 | Compare normalised image coordinates, relative depth and world coordinates. Investigate how aspect ratio affects angles. |
+| 2.4 | Draw a landmark and skeleton overlay aligned with the displayed video. |
+| 2.5 | Filter by visibility and separate tracking quality from movement quality. |
+| 2.6 | Verify orientation, scaling, cropping and front-camera mirroring. |
+| 2.7 | Handle missing joints, occlusion, dropped frames and tracking recovery without false reps. |
+| 2.8 | Assemble the web pose inspector and demonstrate the same movement under different capture conditions. |
+
+## Roadmap after pose inspection
+
+Follow the [milestones and completion checks](docs/README.md#roadmap). Keep the web prototype as the experiment and dataset environment. Build the mobile proof of concept after the web baseline and data pipeline work.
+
+| Module | Teaching focus |
+| --- | --- |
+| 3 | Build a push-up and squat baseline with same-side joints, body-scale normalisation, angles, smoothing, thresholds, phases, cooldowns and synthetic sequence tests. |
+| 4 | Record timestamped landmarks by default. Label exercise, phase, rep boundaries, form and camera conditions. Separate sessions and people before creating windows. |
+| 5 | Plot angles, distances, symmetry, velocities and time deltas. Investigate sensitivity to camera position and body proportions. |
+| 6 | Train a custom push-up, squat and idle classifier in Python with scikit-learn. Compare logistic regression, random forests, gradient boosting and SVMs against the rules. |
+| 7 | Try short windows, feature deltas and voting. Introduce temporal neural networks only if measured improvements justify the extra complexity. |
+| 8 | Evaluate per-class precision, recall, F1, confusion matrices, missed and extra reps, count error by set, generalisation and latency. Report failure cases. |
+| 9 | Compare generic and personalised calibration on independent sessions. |
+| 10 | Revisit React Native, Flutter, Kotlin and Swift. The working preference is React Native with an Android-first native pose prototype. Verify permissions, preview, overlay, orientation, offline operation, FPS, latency, dropped frames, memory and battery before porting gameplay. |
+| 11 | Integrate validated exercise events with game progression. Test that uncertain tracking, partial reps and duplicate events earn no extra rewards. |
+| 12 | Produce a reproducible evaluation report, technical documentation and a short demo showing successes and failures. |
+
+## Engineering and evidence
+
+- MediaPipe is the pretrained pose estimator. The learner's contribution is the exercise-understanding system above the landmarks. Distinguish the existing manual selection and rules from future trained classifiers.
+- Keep the first demo small. Use one hero, Forest Ruins, a few enemies, push-ups, squats and local progress. Keep UI, camera, native inference and persistence separate from reusable calculations.
+- The [development simulator](frontend/app/debug/rep-simulator.tsx) exercises push-up strength in memory at `/debug`. The [game functions and tests](frontend/lib/game/) use TypeScript and Vitest. The [live workout page](frontend/app/workout/page.tsx) still uses a difficulty-based reward. Verify these paths separately.
+- Run commands in `frontend/`. Use `npm.cmd` in Windows PowerShell if script execution blocks `npm`. Start the app with `npm run dev`, run the suite with `npm test`, or focus on a file with `npm test -- lib/game/player.test.ts`. Check types with `npx tsc --noEmit` and lint touched files with `npx eslint <paths>`. Report test, type, lint and device checks separately.
+- Keep camera data local by default. Exclude private recordings, participant identifiers, secrets and large generated datasets from commits. Use consented examples for public demos. Never infer accuracy or mobile performance from unit tests. State whether results come from synthetic data, held-out sessions, unseen participants or a measured device run.
