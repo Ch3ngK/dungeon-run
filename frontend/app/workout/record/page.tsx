@@ -4,6 +4,8 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { chooseArmChain, type PosePoint } from "@/lib/pose/arm-chain";
 import { advancePushupStage } from "@/lib/pose/pushup-counter";
+import { angleDeg } from "@/lib/pose/geometry";
+import { relativeDistance } from "@/lib/pose/geometry";
 
 // Simple exercise mapping for your 5 STR levels
 type ExerciseKind = "pushup" | "dips" | "pullup";
@@ -28,24 +30,7 @@ const LM = {
   RIGHT_ANKLE: 28,
 } as const;
 
-type MPPoint = PosePoint;
-
-function angleDeg(a: MPPoint, b: MPPoint, c: MPPoint) {
-  // angle at b from ba to bc
-  const abx = a.x - b.x;
-  const aby = a.y - b.y;
-  const cbx = c.x - b.x;
-  const cby = c.y - b.y;
-
-  const dot = abx * cbx + aby * cby;
-  const mag1 = Math.sqrt(abx * abx + aby * aby);
-  const mag2 = Math.sqrt(cbx * cbx + cby * cby);
-  if (mag1 === 0 || mag2 === 0) return 180;
-
-  let cos = dot / (mag1 * mag2);
-  cos = Math.max(-1, Math.min(1, cos));
-  return (Math.acos(cos) * 180) / Math.PI;
-}
+export type MPPoint = PosePoint;
 
 function pickSide(
   l: MPPoint | undefined,
@@ -114,6 +99,7 @@ function WorkoutRecord() {
   const exercise = useMemo(() => levelToExercise(level), [level]);
 
   const [torsoInclination, setTorsoInclination] = useState<number | null>(null);
+  const [relativeDist, setRelativeDist] = useState<number | null>(null);
 
   const quotes = useMemo(
     () => [
@@ -436,8 +422,11 @@ function WorkoutRecord() {
           const dy = Math.abs(shoulder.y - bodyHip.y) * video.videoHeight;
           currentTorsoInclination = Math.atan2(dy, dx) * (180 / Math.PI);
           setTorsoInclination(currentTorsoInclination);
+          const rd = relativeDistance(wrist, elbow, shoulder, bodyHip, video.videoWidth, video.videoHeight);
+          setRelativeDist(rd);
         } else {
           setTorsoInclination(null);
+          setRelativeDist(null);
         }
 
         setBodyAngle(bodyHip && ankle ? angleDeg(shoulder, bodyHip, ankle) : null);
@@ -623,6 +612,10 @@ function WorkoutRecord() {
                   <div style={{ marginTop: 4 }}>
                     Torso inclination:{" "}
                     {torsoInclination === null ? "—" : `${torsoInclination.toFixed(1)}°`}
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    Relative distance:{" "}
+                    {relativeDist === null ? "—" : `${relativeDist.toFixed(1)}`}
                   </div>
                   <div style={{ marginTop: 4 }}>
                     Selected sides: shoulder {selectedSides?.shoulder ?? "—"}, elbow{" "}
