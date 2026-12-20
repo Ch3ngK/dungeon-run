@@ -6,6 +6,9 @@ import { chooseArmChain, type PosePoint } from "@/lib/pose/arm-chain";
 import { advancePushupStage } from "@/lib/pose/pushup-counter";
 import { angleDeg } from "@/lib/pose/geometry";
 import { relativeDistance } from "@/lib/pose/geometry";
+import { smoothAngle } from "@/lib/pose/smoothing";
+
+const ELBOW_SMOOTHING_ALPHA = 0.3;
 
 // Simple exercise mapping for your 5 STR levels
 type ExerciseKind = "pushup" | "dips" | "pullup";
@@ -85,7 +88,10 @@ function WorkoutRecord() {
     elbow: "left" | "right" | null;
     wrist: "left" | "right" | null;
   } | null>(null);
-  const [elbowAngle, setElbowAngle] = useState<number | null>(null);
+  const [elbowAngles, setElbowAngles] = useState<{
+    raw: number;
+    smoothed: number;
+  } | null>(null);
   const [bodyAngle, setBodyAngle] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -331,6 +337,14 @@ function WorkoutRecord() {
     // local refs to avoid stale closures
     let localStage: "up" | "down" | "unknown" = "unknown";
     let localReps = 0;
+    let previousSmoothed: number | null = null;
+    let previousSide: "left" | "right" | null = null;
+
+    function resetElbowAngles() {
+      previousSmoothed = null;
+      previousSide = null;
+      setElbowAngles(null);
+    }
 
     async function boot() {
       const poseMod: any = await import("@mediapipe/pose");
@@ -357,7 +371,7 @@ function WorkoutRecord() {
           }
           setLandmarks(null);
           setSelectedSides(null);
-          setElbowAngle(null);
+          resetElbowAngles();
           setBodyAngle(null);
           setTorsoInclination(null);
           return;
@@ -380,10 +394,6 @@ function WorkoutRecord() {
           }
         );
 
-        const shoulder = arm?.shoulder;
-        const elbow = arm?.elbow;
-        const wrist = arm?.wrist;
-
         setSelectedSides({
           shoulder: arm?.side ?? null,
           elbow: arm?.side ?? null,
@@ -404,16 +414,28 @@ function WorkoutRecord() {
             ? L[LM.RIGHT_ANKLE]
             : undefined;
 
-        if (!shoulder || !elbow || !wrist) {
+        if (!arm) {
           if (exercise === "pushup") {
             localStage = "unknown";
             setStage("unknown");
           }
-          setElbowAngle(null);
+          resetElbowAngles();
           setBodyAngle(null);
           setTorsoInclination(null);
           return;
         }
+        const { shoulder, elbow, wrist } = arm;
+        // Smooth only the inspector reading, and never blend different arms.
+        const rawAngle = angleDeg(shoulder, elbow, wrist);
+        const smoothed = smoothAngle(
+          rawAngle,
+          previousSide === arm.side ? previousSmoothed : null,
+          ELBOW_SMOOTHING_ALPHA
+        );
+        previousSmoothed = smoothed;
+        previousSide = arm.side;
+        setElbowAngles({ raw: rawAngle, smoothed });
+
         const video = videoRef.current;
         let currentTorsoInclination: number | null = null;
 
@@ -454,15 +476,12 @@ function WorkoutRecord() {
           }
           ok = ok && !!hip;
         } else {
-          const a = angleDeg(shoulder, elbow, wrist);
-          setElbowAngle(a);
-
           ok = ok && (!!hip ? (hip.visibility ?? 1) > 0.35 : true);
 
           if (exercise === "pushup") {
             const transition = advancePushupStage(
               localStage,
-              a,
+              rawAngle,
               currentTorsoInclination
             );
             nextStage = transition.stage;
@@ -475,8 +494,8 @@ function WorkoutRecord() {
             const downThresh = 95;
             const upThresh = 165;
 
-            if (a <= downThresh) nextStage = "down";
-            if (a >= upThresh && localStage === "down") {
+            if (rawAngle <= downThresh) nextStage = "down";
+            if (rawAngle >= upThresh && localStage === "down") {
               nextStage = "up";
               localReps += 1;
 
@@ -620,7 +639,10 @@ function WorkoutRecord() {
                   <div style={{ marginTop: 4 }}>
                     Selected sides: shoulder {selectedSides?.shoulder ?? "—"}, elbow{" "}
                     {selectedSides?.elbow ?? "—"}, wrist {selectedSides?.wrist ?? "—"}
-                    Elbow angle: {elbowAngle === null ? "—" : `${elbowAngle.toFixed(1)}°`}
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    Elbow · Raw {elbowAngles ? `${elbowAngles.raw.toFixed(1)}°` : "—"}
+                    {" · "}Smoothed {elbowAngles ? `${elbowAngles.smoothed.toFixed(1)}°` : "—"}
                   </div>
                   <div style={{ marginTop: 4 }}>
                     Body angle (shoulder–hip–ankle):{" "}
@@ -779,8 +801,11 @@ const S: Record<string, React.CSSProperties> = {
     zIndex: 2,
     width: 260,
     maxWidth: "calc(100% - 20px)",
-    maxHeight: 190,
-    overflow: "hidden",
+    maxHeight: 230,
+    display: "flex",
+    flexDirection: "column",
+    fontFamily: "ui-monospace, Consolas, monospace",
+    overflowY: "auto",
     padding: "8px 10px",
     border: "2px solid rgba(255,255,255,0.85)",
     background: "rgba(0,0,0,0.78)",
@@ -790,8 +815,7 @@ const S: Record<string, React.CSSProperties> = {
   },
   poseLandmarkList: {
     marginTop: 6,
-    maxHeight: 132,
-    overflowY: "auto",
+    overflow: "auto",
     whiteSpace: "nowrap",
   },
   hud: {
