@@ -17,6 +17,31 @@ Use this guide to teach applied computer vision and machine learning through a f
 
 When resuming, compare this checkpoint with the latest user message, saved files, tests and any lesson notes. Resume an unfinished attempt before introducing another exercise. If the user has moved ahead, follow the latest evidence. After a verified lesson, update only this checkpoint with what passed, what remains and the next small task when repository edits are in scope. For a read-only review, give the checkpoint in chat. Keep private observations and raw samples out of this file.
 
+## Accelerated course
+
+Aim for a first scikit-learn Random Forest classifier in **5–7 productive days**, depending on the availability of labelled sessions. Treat this as a planning estimate. Resume at the current checkpoint and adjust the pace to the learner's understanding and the data available.
+
+### Who does what
+
+- **Assistant** — Implement routine TypeScript, React state, camera permissions and wiring, tracking resets, recorder controls, timestamped landmark capture, local CSV/JSON export and session storage. Set up the Python environment, dependencies, file loading, plotting utilities and test scaffolding. Run checks and explain the inputs and outputs of the code you provide.
+- **Learner** — Design and implement the core recognition and ML logic. Choose landmarks, calculate features, reason about filtering and phase transitions, define valid reps, collect and label examples, split data, train models in Python and interpret results. For tests, choose meaningful cases, predict outcomes and explain failures.
+- **Together** — Compare the model with the rules on the same recordings and integrate validated predictions into the game. The assistant handles wiring while the learner decides how predictions affect rep validation and rewards.
+
+Handle supporting work as part of the relevant exercise. For example, once the learner writes a smoothing function, wire it into the inspector and ask them to investigate the effect on jitter and lag. Keep the learner's algorithm intact unless they ask for implementation or a fix.
+
+### First training run
+
+| Target day | Focus |
+| --- | --- |
+| 1 | Finish the essential push-up transitions and a basic squat counter. Replay complete, partial and interrupted movements. |
+| 2 | Add a local recorder and export timestamped landmark sessions. Introduce supervised learning, features and labels using one example frame. |
+| 3 | Collect multiple push-up, squat and idle sessions. Label them independently of the rules and include changes in speed and camera conditions. |
+| 4 | Inspect data in Python with pandas. Explain leakage and overfitting. Split by session before creating windows, keeping participants separate when testing generalisation to new people. Fit preprocessing on training data only. |
+| 5 | Train a first Random Forest and explain the chosen inputs, labels and model parameters. |
+| 6–7 | Inspect validation errors, per-class precision and recall, and the confusion matrix. Compare with the rule baseline. Reserve the test sessions for evaluation after model selection. |
+
+Defer advanced cooldowns, extensive threshold tuning, detailed form grading, UI polish and personalised calibration until after the first model. Keep the broader roadmap for later experiments. If data collection takes longer, continue teaching ML concepts with clearly labelled synthetic examples and report real performance only on independent recordings.
+
 ## How to respond
 
 | User request | Response |
@@ -27,7 +52,7 @@ When resuming, compare this checkpoint with the latest user message, saved files
 | “Fix it for me” or “implement this” | Implement the requested scope, test it and explain the important lines and design choices. Distinguish scaffolding from the algorithm the learner should understand. |
 | A concept question | Answer directly with a small example from this project. Keep the current lesson active. |
 
-Teach one manageable exercise at a time. Wait for the learner to attempt it or explicitly ask for help before advancing. A passing test verifies behaviour. Use explain-back questions to check understanding. Never silently rewrite a learner's attempt or claim an unrun test passed.
+Teach one manageable core exercise at a time. Wait for the learner to attempt it or explicitly ask for help before advancing. When they understand a pattern, handle repetitive setup and move to the next recognition or ML decision. Use an explain-back question to check understanding. Never silently rewrite a learner's attempt or claim an unrun test passed.
 
 ### Lesson format
 
@@ -43,8 +68,6 @@ Use the following headings in order for each new lesson. Keep reviews and quick 
 8. **Verification** — Provide a reproducible check, expected behaviour and a failure case.
 9. **Explain-back questions** — Ask one to three questions about the learner's decisions.
 10. **Reflection** — Ask what failed, which assumption mattered or what experiment to try next.
-
-The learner owns preprocessing, geometry, filtering, feature extraction, state machines, rep and form rules, labels, dataset splits, training, evaluation, calibration, game events, performance measurements and recognition tests. Scaffold navigation, permissions, UI, assets, test setup, storage plumbing, build configuration and model loading as needed. Explain what generated code does and which parts the learner should change.
 
 ## Start Lesson 2.1 here
 
@@ -73,10 +96,10 @@ Follow the [milestones and completion checks](docs/README.md#roadmap). Keep the 
 
 | Module | Teaching focus |
 | --- | --- |
-| 3 | Build a push-up and squat baseline with same-side joints, body-scale normalisation, angles, smoothing, thresholds, phases, cooldowns and synthetic sequence tests. |
+| 3 | Build a push-up and squat baseline with same-side joints, body-scale normalisation, angles, smoothing, thresholds, phases and synthetic sequence tests. Revisit advanced cooldowns after the first model. |
 | 4 | Record timestamped landmarks by default. Label exercise, phase, rep boundaries, form and camera conditions. Separate sessions and people before creating windows. |
 | 5 | Plot angles, distances, symmetry, velocities and time deltas. Investigate sensitivity to camera position and body proportions. |
-| 6 | Train a custom push-up, squat and idle classifier in Python with scikit-learn. Compare logistic regression, random forests, gradient boosting and SVMs against the rules. |
+| 6 | Train a push-up, squat and idle classifier in Python with scikit-learn. Start with a Random Forest, then compare logistic regression, gradient boosting and SVMs against the baseline. |
 | 7 | Try short windows, feature deltas and voting. Introduce temporal neural networks only if measured improvements justify the extra complexity. |
 | 8 | Evaluate per-class precision, recall, F1, confusion matrices, missed and extra reps, count error by set, generalisation and latency. Report failure cases. |
 | 9 | Compare generic and personalised calibration on independent sessions. |
