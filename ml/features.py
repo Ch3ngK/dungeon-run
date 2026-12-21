@@ -1,0 +1,152 @@
+import math
+
+
+Point = tuple[float, float] | list[float]
+
+type feature_vector = tuple[
+    float | None,  # elbow_angle
+    float | None,  # knee_angle
+    float | None,  # elbow_change
+    float | None,  # knee_change
+]
+
+
+def angle_deg(
+    a: Point | None,
+    b: Point | None,
+    c: Point | None,
+    image_width: int,
+    image_height: int,
+) -> float | None:
+    """Used to calculate the angle between three points in degrees. 
+    The points are expected to be in normalized coordinates (0-1)."""
+
+    if a is None or b is None or c is None:
+        return None
+
+    if not all(
+        isinstance(point, (list, tuple)) and len(point) == 2
+        for point in (a, b, c)
+    ):
+        raise ValueError("All points must be tuples or lists of length 2.")
+
+    # Convert normalized coordinates to pixel coordinates
+    a_px = (a[0] * image_width, a[1] * image_height)
+    b_px = (b[0] * image_width, b[1] * image_height)
+    c_px = (c[0] * image_width, c[1] * image_height)
+
+    # Calculate the vectors
+    ab = (a_px[0] - b_px[0], a_px[1] - b_px[1])
+    bc = (c_px[0] - b_px[0], c_px[1] - b_px[1])
+
+    # Calculate the dot product and magnitudes
+    dot_product = ab[0] * bc[0] + ab[1] * bc[1]
+    magnitude_ab = (ab[0] ** 2 + ab[1] ** 2) ** 0.5
+    magnitude_bc = (bc[0] ** 2 + bc[1] ** 2) ** 0.5
+
+    if magnitude_ab == 0 or magnitude_bc == 0:
+        return None
+
+    # Calculate the angle in radians and then convert to degrees
+    cosine = max(-1.0, min(1.0, dot_product / (magnitude_ab * magnitude_bc)))
+    angle_rad = math.acos(cosine)
+    angle_deg = math.degrees(angle_rad)
+
+    return angle_deg
+
+def nearest_start_frame(frames, end_index, window_ms=500):
+    end_frame = frames[end_index]
+    target_time = end_frame["timestampMs"] - window_ms
+
+    if target_time < frames[0]["timestampMs"]:
+        return None
+
+    earlier_frames = frames[:end_index]
+    return min(
+            earlier_frames,
+            key=lambda frame: abs(frame["timestampMs"] - target_time)
+    )
+
+def point_xy(landmark):
+    if landmark is None:
+        return None
+    x = landmark["x"]
+    y = landmark["y"]
+
+    if not (0 <= x <= 1 and 0 <= y <= 1):
+        return None
+    
+    return (landmark["x"], landmark["y"])
+
+
+def has_visible_landmarks(frame, indices=(11, 13, 15, 23, 25, 27)):
+    landmarks = frame.get("landmarks")
+    if not isinstance(landmarks, list) or len(landmarks) <= max(indices):
+        return False
+
+    for index in indices:
+        landmark = landmarks[index]
+        visibility = landmark.get("visibility") if isinstance(landmark, dict) else None
+        if not isinstance(visibility, (int, float)) or visibility <= 0.5:
+            return False
+
+    return True
+
+
+def build_feature_vector(session, end_index) -> feature_vector | None:
+    frames = session["frames"]
+    image_width = session["imageWidth"]
+    image_height = session["imageHeight"]
+    start_frame = nearest_start_frame(frames, end_index, 500)
+    end_frame = frames[end_index]
+    if start_frame is None:
+        return None
+
+    if (
+        start_frame["label"] is None
+        or end_frame["label"] is None
+        or start_frame["label"] != end_frame["label"]
+    ):
+        return None
+
+    if not has_visible_landmarks(start_frame) or not has_visible_landmarks(end_frame):
+        return None
+
+    elbow_angle = angle_deg(
+        point_xy(start_frame["landmarks"][11]),
+        point_xy(start_frame["landmarks"][13]),
+        point_xy(start_frame["landmarks"][15]),
+        image_width,
+        image_height
+    )
+
+    knee_angle = angle_deg(
+        point_xy(start_frame["landmarks"][23]),
+        point_xy(start_frame["landmarks"][25]),
+        point_xy(start_frame["landmarks"][27]),
+        image_width,
+        image_height
+    )
+    end_elbow_angle = angle_deg(
+        point_xy(end_frame["landmarks"][11]),
+        point_xy(end_frame["landmarks"][13]),
+        point_xy(end_frame["landmarks"][15]),
+        image_width,
+        image_height
+    )
+
+    end_knee_angle = angle_deg(
+        point_xy(end_frame["landmarks"][23]),
+        point_xy(end_frame["landmarks"][25]),
+        point_xy(end_frame["landmarks"][27]),
+        image_width,
+        image_height
+    )
+
+    if any(angle is None for angle in (elbow_angle, knee_angle, end_elbow_angle, end_knee_angle)):
+        return None
+
+    elbow_change = end_elbow_angle - elbow_angle
+    knee_change = end_knee_angle - knee_angle
+
+    return (elbow_angle, knee_angle, elbow_change, knee_change)
