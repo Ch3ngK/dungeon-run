@@ -1,0 +1,35 @@
+import type { PosePoint } from "../pose/arm-chain";
+
+export type DatasetLabel = "pushup" | "squat" | "idle";
+
+export type LandmarkFrame = {
+  timestampMs: number;
+  label: DatasetLabel | null;
+  landmarks: PosePoint[];
+};
+
+export type LandmarkSession = {
+  schemaVersion: 2;
+  sessionId: string;
+  startedAt: string;
+  imageWidth: number;
+  imageHeight: number;
+  frames: LandmarkFrame[];
+};
+
+export const IDLE_CONFIRMATION_MS = 10_000;
+export const LANDMARK_SAMPLE_INTERVAL_MS = 100;
+
+export function markRecentFramesIdle(
+  frames: LandmarkFrame[],
+  endTimestampMs: number,
+  intervalMs = IDLE_CONFIRMATION_MS
+): LandmarkFrame[] {
+  const startTimestampMs = Math.max(0, endTimestampMs - intervalMs);
+
+  return frames.map((frame) =>
+    frame.timestampMs >= startTimestampMs && frame.timestampMs <= endTimestampMs
+      ? { ...frame, label: "idle" }
+      : frame
+  );
+}

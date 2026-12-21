@@ -25,5 +25,21 @@ export function advancePushupPhase(
         return { phase: "lowering", repCompleted: false };
     }
 
+    if (currentPhase === "lowering" && elbowAngle <= 100) {
+        return { phase: "down", repCompleted: false };
+    }
+
+    if (currentPhase === "lowering" && direction === "increasing" && elbowAngle >= 160) {
+        return { phase: "up", repCompleted: false };
+    }
+
+    if (currentPhase === "down" && direction === "increasing") {
+        return { phase: "rising", repCompleted: false };
+    }
+
+    if (currentPhase === "rising" && elbowAngle >= 160) {
+        return { phase: "up", repCompleted: true };
+    }
+
     return { phase: currentPhase, repCompleted: false };
 }

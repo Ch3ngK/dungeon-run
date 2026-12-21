@@ -1,0 +1,17 @@
+{
+  "purpose": "Initial single-participant session-level validation pilot",
+  "train": [
+    "landmarks-84db880c-c6a4-41a5-b4e0-109923b0fb25.json",
+    "landmarks-abc19069-05fe-431a-91ff-432c18f1c342.json"
+  ],
+  "validation": [
+    "landmarks-4f691f30-c837-4f18-81b8-548839df9733.json"
+  ],
+  "test": [],
+  "notes": [
+    "Keep every frame from a session in its assigned split.",
+    "The validation session has more pose-missing frames than the training sessions.",
+    "This pilot does not measure generalization to a new participant or camera condition.",
+    "Keep the JSON recordings local and out of Git."
+  ]
+}
