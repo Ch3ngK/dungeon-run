@@ -10,6 +10,11 @@ type feature_vector = tuple[
     float | None,  # knee_change
 ]
 
+SIDE_INDICES = {
+    "left": (11, 13, 15, 23, 25, 27),
+    "right": (12, 14, 16, 24, 26, 28),
+}
+
 
 def angle_deg(
     a: Point | None,
@@ -92,6 +97,30 @@ def has_visible_landmarks(frame, indices=(11, 13, 15, 23, 25, 27)):
 
     return True
 
+def average_visibility(frame, indices):
+    if not has_visible_landmarks(frame, indices):
+        return None
+
+    values = [
+        frame["landmarks"][index]["visibility"]
+        for index in indices
+    ]
+
+    return sum(values) / len(values)
+
+
+def choose_side_indices(start_frame, end_frame):
+    side_scores = {}
+    for indices in SIDE_INDICES.values():
+        start_visibility = average_visibility(start_frame, indices)
+        end_visibility = average_visibility(end_frame, indices)
+        if start_visibility is not None and end_visibility is not None:
+            side_scores[indices] = (start_visibility + end_visibility) / 2
+
+    if not side_scores:
+        return None
+
+    return max(side_scores, key=side_scores.get)
 
 def build_feature_vector(session, end_index) -> feature_vector | None:
     frames = session["frames"]
@@ -109,36 +138,46 @@ def build_feature_vector(session, end_index) -> feature_vector | None:
     ):
         return None
 
-    if not has_visible_landmarks(start_frame) or not has_visible_landmarks(end_frame):
+    chosen_indices = choose_side_indices(start_frame, end_frame)
+    if chosen_indices is None:
         return None
 
+    (
+        shoulder_index,
+        elbow_index,
+        wrist_index,
+        hip_index,
+        knee_index,
+        ankle_index,
+    ) = chosen_indices
+
     elbow_angle = angle_deg(
-        point_xy(start_frame["landmarks"][11]),
-        point_xy(start_frame["landmarks"][13]),
-        point_xy(start_frame["landmarks"][15]),
+        point_xy(start_frame["landmarks"][shoulder_index]),
+        point_xy(start_frame["landmarks"][elbow_index]),
+        point_xy(start_frame["landmarks"][wrist_index]),
         image_width,
         image_height
     )
 
     knee_angle = angle_deg(
-        point_xy(start_frame["landmarks"][23]),
-        point_xy(start_frame["landmarks"][25]),
-        point_xy(start_frame["landmarks"][27]),
+        point_xy(start_frame["landmarks"][hip_index]),
+        point_xy(start_frame["landmarks"][knee_index]),
+        point_xy(start_frame["landmarks"][ankle_index]),
         image_width,
         image_height
     )
     end_elbow_angle = angle_deg(
-        point_xy(end_frame["landmarks"][11]),
-        point_xy(end_frame["landmarks"][13]),
-        point_xy(end_frame["landmarks"][15]),
+        point_xy(end_frame["landmarks"][shoulder_index]),
+        point_xy(end_frame["landmarks"][elbow_index]),
+        point_xy(end_frame["landmarks"][wrist_index]),
         image_width,
         image_height
     )
 
     end_knee_angle = angle_deg(
-        point_xy(end_frame["landmarks"][23]),
-        point_xy(end_frame["landmarks"][25]),
-        point_xy(end_frame["landmarks"][27]),
+        point_xy(end_frame["landmarks"][hip_index]),
+        point_xy(end_frame["landmarks"][knee_index]),
+        point_xy(end_frame["landmarks"][ankle_index]),
         image_width,
         image_height
     )
