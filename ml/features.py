@@ -15,6 +15,16 @@ SIDE_INDICES = {
     "right": (12, 14, 16, 24, 26, 28),
 }
 
+ELBOW_SIDE_INDICES = {
+    "left": (11, 13, 15),
+    "right": (12, 14, 16),
+}
+
+KNEE_SIDE_INDICES = {
+    "left": (23, 25, 27),
+    "right": (24, 26, 28),
+}
+
 
 def angle_deg(
     a: Point | None,
@@ -109,9 +119,9 @@ def average_visibility(frame, indices):
     return sum(values) / len(values)
 
 
-def choose_side_indices(start_frame, end_frame):
+def choose_side_indices(start_frame, end_frame, side_mapping):
     side_scores = {}
-    for indices in SIDE_INDICES.values():
+    for indices in side_mapping.values():
         start_visibility = average_visibility(start_frame, indices)
         end_visibility = average_visibility(end_frame, indices)
         if start_visibility is not None and end_visibility is not None:
@@ -138,18 +148,29 @@ def build_feature_vector(session, end_index) -> feature_vector | None:
     ):
         return None
 
-    chosen_indices = choose_side_indices(start_frame, end_frame)
-    if chosen_indices is None:
+    elbow_indices = choose_side_indices(
+        start_frame, end_frame, ELBOW_SIDE_INDICES)
+
+    if elbow_indices is None:
         return None
 
     (
         shoulder_index,
         elbow_index,
-        wrist_index,
+        wrist_index
+    ) = elbow_indices
+
+    knee_indices = choose_side_indices(
+        start_frame, end_frame, KNEE_SIDE_INDICES)
+
+    if knee_indices is None:
+        return None
+
+    (
         hip_index,
         knee_index,
         ankle_index,
-    ) = chosen_indices
+    ) = knee_indices
 
     elbow_angle = angle_deg(
         point_xy(start_frame["landmarks"][shoulder_index]),
@@ -189,3 +210,28 @@ def build_feature_vector(session, end_index) -> feature_vector | None:
     knee_change = end_knee_angle - knee_angle
 
     return (elbow_angle, knee_angle, elbow_change, knee_change)
+
+def build_feature_rows(session, split):
+    rows = []
+    for end_index, frame in enumerate(session["frames"]):
+        if frame["label"] is None:
+            continue
+
+        feature_vector = build_feature_vector(session, end_index)
+        if feature_vector is None:
+            continue
+
+        elbow_angle, knee_angle, elbow_change, knee_change = feature_vector
+        rows.append(
+            {
+                "session_id": session["sessionId"],
+                "split": split,
+                "label": frame["label"],
+                "elbow_angle": elbow_angle,
+                "knee_angle": knee_angle,
+                "elbow_change": elbow_change,
+                "knee_change": knee_change,
+            }
+        )
+
+    return rows
