@@ -54,7 +54,9 @@ feature_columns = [
     "knee_angle",
     "elbow_change",
     "knee_change",
-    "torso_angle"
+    "torso_angle",
+    "shoulder_vertical_change",
+    "hip_chain_motion"
 ]
 
 train_rows = table[table["split"] == "train"]
