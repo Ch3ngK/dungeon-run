@@ -126,6 +126,18 @@ Compare the rule-based and learned pipelines on the same recordings. Start with 
 
 A set with ten real reps, one missed rep and one extra detection still displays ten. Reporting both event errors and count error makes that failure visible. Keep a more complex model only if its measured benefits justify the added latency and maintenance.
 
+### Pilot validation plots
+
+These figures show exploratory, single-participant validation data. They are not test-set results, and the reserved test session is not shown.
+
+![True exercise labels, model predictions and top class scores over the validation session](images/validation-timeline.png)
+
+*The top panel compares true labels with Gradient Boosting predictions. Red crosses mark incorrect predictions in the confidence trace below.*
+
+![Elbow and knee feature values around a labeled idle and transition interval before squats](images/transition-feature-window.png)
+
+*The highlighted regions show the relabeled idle buffer and the transition interval excluded from the initial three-class model.*
+
 ## Mobile strategy
 
 Use the web app to establish the baseline and dataset pipeline first. **React Native with TypeScript and an Android-first proof of concept** is the preferred starting point, subject to measurements on a physical device.

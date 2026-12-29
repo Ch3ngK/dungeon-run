@@ -24,7 +24,7 @@
 
 Dungeon Run is a playable web prototype that connects exercise tracking to RPG progression. Train with your webcam, build your character and take them into turn-based dungeon battles.
 
-The app currently counts exercise with hand-written movement rules. The next research step is to train a model on labelled pose sessions and compare it with those rules. **No custom ML model has been trained yet.**
+The app currently counts exercise with hand-written movement rules. An exploratory scikit-learn classifier has been trained on labelled pose sessions; the next research step is to evaluate it on more independent recordings. The learned model is not connected to gameplay.
 
 ## What you can do
 
@@ -56,9 +56,9 @@ For push-ups, the counter uses the shoulder, elbow and wrist. It enters the down
 ### Current ML work
 
 - A local recorder exports timestamped landmark sessions without saving video.
-- Pilot sessions are split by session into training and validation groups.
-- Python feature extraction is being built for push-up, squat and idle recognition.
-- Next: finish and inspect real-session feature vectors, then train and evaluate a first classifier.
+- Pilot recordings are split by session into training, validation and a reserved test session.
+- The Python pipeline extracts elbow and knee angles, their changes and torso inclination, then compares classical classifiers for push-up, squat and idle recognition.
+- Current results are exploratory: one participant and one validation session. The reserved test session has idle and squat examples but no push-ups, and has not been used for model tuning.
 
 See the [project plan](docs/README.md) for dataset decisions, evaluation goals and the mobile direction.
 

@@ -38,6 +38,7 @@ export default function DataCollectionPage() {
   const [label, setLabel] = useState<DatasetLabel | null>(null);
   const [session, setSession] = useState<LandmarkSession | null>(null);
   const [frameCount, setFrameCount] = useState(0);
+  const [detectedLandmarks, setDetectedLandmarks] = useState(0);
   const [visibleLandmarks, setVisibleLandmarks] = useState(0);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
 
@@ -86,6 +87,8 @@ export default function DataCollectionPage() {
         });
         poseInstance.onResults((results: PoseResults) => {
           const landmarks = results.poseLandmarks ?? [];
+          setError(null);
+          setDetectedLandmarks(landmarks.length);
           setVisibleLandmarks(
             landmarks.filter((point) => (point.visibility ?? 0) > 0.5).length
           );
@@ -115,8 +118,12 @@ export default function DataCollectionPage() {
           if (videoElement.readyState >= 2) {
             try {
               await poseInstance.send({ image: videoElement });
-            } catch {
-              // A dropped inference frame should not stop the local recorder.
+            } catch (cause) {
+              setError(
+                cause instanceof Error
+                  ? `Pose inference failed: ${cause.message}`
+                  : "Pose inference failed while processing a camera frame."
+              );
             }
           }
           if (!stopped) animationFrame = requestAnimationFrame(tick);
@@ -221,7 +228,7 @@ export default function DataCollectionPage() {
         {error ? <p role="alert" style={styles.error}>{error}</p> : null}
         <video ref={videoRef} muted playsInline style={styles.video} />
         <p style={styles.copy}>
-          Camera: {cameraReady ? "ready" : "opening"} · Image: {imageSize.width}×{imageSize.height} · Visible landmarks: {visibleLandmarks}/33
+          Camera: {cameraReady ? "ready" : "opening"} · Image: {imageSize.width}×{imageSize.height} · Landmarks: {detectedLandmarks}/33 · Visible (&gt;0.5): {visibleLandmarks}/33
         </p>
 
         <div style={styles.row}>

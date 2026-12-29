@@ -1,18 +1,24 @@
 {
-  "purpose": "Initial single-participant session-level validation pilot",
+  "purpose": "Single-participant session-level pilot after capture-quality review",
   "train": [
     "landmarks-84db880c-c6a4-41a5-b4e0-109923b0fb25.json",
     "landmarks-abc19069-05fe-431a-91ff-432c18f1c342.json",
-    "landmarks-6428eaf1-f966-431a-8a8f-f46e01ddeab0.json"
+    "landmarks-6428eaf1-f966-431a-8a8f-f46e01ddeab0.json",
+    "landmarks-df86beb4-076e-482f-8400-22b2fd063baa.json"
   ],
   "validation": [
-    "landmarks-4f691f30-c837-4f18-81b8-548839df9733.json"
+    "landmarks-c2c6adfd-c4c9-424b-a15d-8f10a7220485-idle-buffer-5s-transition.json"
   ],
-  "test": [],
+  "test": [
+    "landmarks-43875ed6-a30d-4d19-9ed5-11e03bd4e906-with-transition.json"
+  ],
   "notes": [
     "Keep every frame from a session in its assigned split.",
-    "The validation session has more pose-missing frames than the training sessions.",
+    "The previous validation session (landmarks-4f691f30-c837-4f18-81b8-548839df9733.json) remains local as a tracking stress case but is excluded from the active split because its idle knee geometry was unreliable.",
+    "Two additional local sessions are excluded from the active split because they yielded very few usable push-up feature windows.",
     "This pilot does not measure generalization to a new participant or camera condition.",
-    "Keep the JSON recordings local and out of Git."
+    "Keep the JSON recordings local and out of Git.",
+    "Validation uses a derived copy with the five seconds immediately before squat onset relabeled idle and the estimated 78.77–85.07s setup gap labeled transition. Transition feature rows are excluded from the initial three-class classifier. The original local JSON remains unchanged; transition timing is an estimate from the feature gap, not a reviewed video annotation.",
+    "The session landmarks-43875ed6-a30d-4d19-9ed5-11e03bd4e906-with-transition.json is reserved as a separate test session, with idle and squat but no push-up; keep its frames out of training and validation."
   ]
 }

@@ -8,6 +8,7 @@ type feature_vector = tuple[
     float | None,  # knee_angle
     float | None,  # elbow_change
     float | None,  # knee_change
+    float | None,  # torso_angle
 ]
 
 SIDE_INDICES = {
@@ -25,6 +26,10 @@ KNEE_SIDE_INDICES = {
     "right": (24, 26, 28),
 }
 
+TORSO_SIDE_INDICES = {
+    "left": (11, 23), # left shoulder, left hip
+    "right": (12, 24) # right shoulder, right hip
+}
 
 def angle_deg(
     a: Point | None,
@@ -90,7 +95,7 @@ def point_xy(landmark):
 
     if not (0 <= x <= 1 and 0 <= y <= 1):
         return None
-    
+
     return (landmark["x"], landmark["y"])
 
 
@@ -132,11 +137,28 @@ def choose_side_indices(start_frame, end_frame, side_mapping):
 
     return max(side_scores, key=side_scores.get)
 
-def build_feature_vector(session, end_index) -> feature_vector | None:
+def torso_inclination_deg(shoulder, hip, image_width, image_height):
+    if shoulder is None or hip is None:
+        return None
+
+    shoulderScaled_x = shoulder[0] * image_width
+    shoulderScaled_y = shoulder[1] * image_height
+    hipScaled_x = hip[0] * image_width
+    hipScaled_y = hip[1] * image_height
+
+    horDist = abs(shoulderScaled_x - hipScaled_x)
+    vertDist = abs(shoulderScaled_y - hipScaled_y)
+    if horDist == 0 and vertDist == 0:
+        return None
+    return math.degrees(math.atan2(vertDist, horDist))
+
+
+
+def build_feature_vector(session, end_index, window_ms) -> feature_vector | None:
     frames = session["frames"]
     image_width = session["imageWidth"]
     image_height = session["imageHeight"]
-    start_frame = nearest_start_frame(frames, end_index, 500)
+    start_frame = nearest_start_frame(frames, end_index, window_ms)
     end_frame = frames[end_index]
     if start_frame is None:
         return None
@@ -203,34 +225,51 @@ def build_feature_vector(session, end_index) -> feature_vector | None:
         image_height
     )
 
-    if any(angle is None for angle in (elbow_angle, knee_angle, end_elbow_angle, end_knee_angle)):
+    torso_indices = choose_side_indices(
+        start_frame, end_frame, TORSO_SIDE_INDICES
+    )
+    if torso_indices is None:
+        return None
+    torso_shoulder_index, torso_hip_index = torso_indices
+
+    torso_angle = torso_inclination_deg(
+        point_xy(end_frame["landmarks"][torso_shoulder_index]),
+        point_xy(end_frame["landmarks"][torso_hip_index]),
+        image_width,
+        image_height
+    )
+
+    if any(angle is None for angle in (elbow_angle, knee_angle, end_elbow_angle, end_knee_angle, torso_angle)):
         return None
 
     elbow_change = end_elbow_angle - elbow_angle
     knee_change = end_knee_angle - knee_angle
 
-    return (elbow_angle, knee_angle, elbow_change, knee_change)
+    return (elbow_angle, knee_angle, elbow_change, knee_change, torso_angle)
 
-def build_feature_rows(session, split):
+def build_feature_rows(session, split, windowms):
     rows = []
     for end_index, frame in enumerate(session["frames"]):
         if frame["label"] is None:
             continue
 
-        feature_vector = build_feature_vector(session, end_index)
+        feature_vector = build_feature_vector(session, end_index, windowms)
         if feature_vector is None:
             continue
 
-        elbow_angle, knee_angle, elbow_change, knee_change = feature_vector
+        elbow_angle, knee_angle, elbow_change, knee_change, torso_angle = feature_vector
         rows.append(
             {
                 "session_id": session["sessionId"],
+                "timestamp_ms": frame["timestampMs"],
+                "frame_index": end_index,
                 "split": split,
                 "label": frame["label"],
                 "elbow_angle": elbow_angle,
                 "knee_angle": knee_angle,
                 "elbow_change": elbow_change,
                 "knee_change": knee_change,
+                "torso_angle": torso_angle
             }
         )
 
