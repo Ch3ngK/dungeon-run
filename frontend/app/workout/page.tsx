@@ -150,6 +150,10 @@ function useClickFx() {
   return { burst, fullEmoji, BurstsEl, EmojisEl };
 }
 
+function AmbientParticles() {
+  return <div className="ambient-layer ambient-page-particles" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <span className={`ember ember-${index % 6}`} key={index} />)}</div>;
+}
+
 export default function WorkoutPage() {
   const [mode, setMode] = useState<Mode>("strength");
   const [strengthDraft, setStrengthDraft] = useState<StrengthLevel | null>(null);
@@ -231,6 +235,7 @@ export default function WorkoutPage() {
 
   return (
     <main style={S.page}>
+      <AmbientParticles />
       <style jsx global>{`
         @keyframes press {
           0% { transform: translateY(0) scale(1); }
@@ -566,8 +571,8 @@ const S: Record<string, React.CSSProperties> = {
   bg: {
     minHeight: "100vh",
     width: "100vw",
-    backgroundImage: "url('/home-hub.png')",
-    backgroundSize: "100% 100%",
+    backgroundImage: "url('/dungeon-hub-bg.png')",
+    backgroundSize: "cover",
     backgroundRepeat: "no-repeat",
     backgroundPosition: "center",
     imageRendering: "pixelated",
@@ -579,8 +584,8 @@ const S: Record<string, React.CSSProperties> = {
   panel: {
     width: "min(900px, 96vw)",
     padding: 22,
-    background: "rgba(15, 23, 42, 0.85)",
-    border: "6px solid rgba(255,255,255,0.85)",
+    background: "rgba(20, 25, 21, 0.92)",
+    border: "5px solid #9b9b88",
     boxShadow: "10px 10px 0 rgba(0,0,0,0.65)",
     color: "white",
   },

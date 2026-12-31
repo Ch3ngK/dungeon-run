@@ -14,6 +14,8 @@ type Skill = {
   element?: "neutral" | "ice" | "fire" | "nature" | "shadow";
 };
 
+const SKILL_ICON: Record<string, string> = { strike: "0,0", guard: "1,0", first_aid: "2,0", power_slash: "3,0", ice_shard: "0,1", fire_bolt: "4,0", thorn_whip: "5,0", shadow_bind: "6,0", greater_heal: "7,0", ultimate_burst: "0,2" };
+
 const ALL_SKILLS: Skill[] = [
   { id: "strike", name: "Strike", desc: "Basic attack.", dmg: 8, reqLevel: 1, element: "neutral" },
   { id: "guard", name: "Guard", desc: "Reduce damage next turn.", reqLevel: 1, element: "neutral" },
@@ -96,6 +98,9 @@ export default function SkillsPage() {
   return (
     <main style={S.page}>
       <div style={S.bg}>
+        <div className="ambient-layer ambient-page-particles" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, index) => <span className={`ember ember-${index % 6}`} key={index} />)}
+        </div>
         <div style={S.panel}>
           <h1 style={S.title}>SKILLS</h1>
 
@@ -167,7 +172,7 @@ export default function SkillsPage() {
                   }}
                 >
                   <div style={S.skillTop}>
-                    <div style={S.skillName}>{s.name}</div>
+                    <div style={S.skillName}><SkillIcon id={s.id} />{s.name}</div>
                     <div style={S.reqLv}>{locked ? `LOCKED (LV ${s.reqLevel})` : `LV ${s.reqLevel}+`}</div>
                   </div>
 
@@ -193,12 +198,17 @@ export default function SkillsPage() {
   );
 }
 
+function SkillIcon({ id }: { id: string }) {
+  const [x, y] = (SKILL_ICON[id] ?? "0,0").split(",").map(Number);
+  return <span aria-hidden="true" style={{ display: "inline-block", width: 32, height: 32, marginRight: 7, backgroundImage: "url('/icons/Free_Skills.png')", backgroundPosition: `${-x * 32}px ${-y * 32}px`, imageRendering: "pixelated", verticalAlign: "middle" }} />;
+}
+
 const S: Record<string, React.CSSProperties> = {
   bg: {
     minHeight: "100vh",
     width: "100vw",
-    backgroundImage: "url('/home-hub.png')",
-    backgroundSize: "100% 100%",
+    backgroundImage: "url('/dungeon-hub-bg.png')",
+    backgroundSize: "cover",
     backgroundRepeat: "no-repeat",
     backgroundPosition: "center",
     imageRendering: "pixelated",
@@ -209,7 +219,7 @@ const S: Record<string, React.CSSProperties> = {
   },
   page: {
     minHeight: "100vh",
-    background: "#0f172a",
+    background: "#0f1210",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
@@ -217,8 +227,8 @@ const S: Record<string, React.CSSProperties> = {
   panel: {
     width: "min(1100px, 95vw)",
     padding: 24,
-    background: "#f3e5c0",
-    border: "6px solid #4b2e1e",
+    background: "rgba(20, 25, 21, 0.94)",
+    border: "5px solid #9b9b88",
     boxShadow: "10px 10px 0 rgba(0,0,0,0.6)",
   },
   title: {

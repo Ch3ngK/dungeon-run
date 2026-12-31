@@ -139,7 +139,7 @@ export default function LavaCavernPage() {
 
   return (
     <div style={S.bgLava}>
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div style={{ position: "relative", zIndex: 1, width: "fit-content", margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <h1 style={S.title}>🌋 Lava Cavern</h1>
 
         <div style={{ ...S.grid, gridTemplateColumns: `repeat(${MAP_WIDTH}, ${TILE_SIZE}px)` }}>

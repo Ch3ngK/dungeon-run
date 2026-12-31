@@ -6,6 +6,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 /* ---------------- TYPES ---------------- */
 type Fighter = { name: string; hp: number; maxHp: number; atk: number; image: string };
 
+function AnimatedCharacter({ image }: { image: string }) {
+  const gender = image.includes("girl") ? "girl" : "guy";
+  return <div className={`pipoya-character ${gender} fight-character`} role="img" aria-label="Animated hero character" />;
+}
+
 type Skill = {
   id: string;
   name: string;
@@ -14,6 +19,7 @@ type Skill = {
   dmg?: number;
   heal?: number;
   reqLevel: number;
+  icon?: string;
 };
 
 type BiomeKey = "forest" | "ice" | "lava" | "shadow";
@@ -42,50 +48,50 @@ type Item = {
 
 /* ---------------- MASTER SKILLS ---------------- */
 const MASTER_SKILLS: Skill[] = [
-  { id: "strike", name: "Strike", desc: "Basic attack.", dmg: 8, reqLevel: 1 },
-  { id: "guard", name: "Guard", desc: "Reduce damage.", reqLevel: 1 },
-  { id: "first_aid", name: "First Aid", desc: "Heal.", heal: 10, manaCost: 5, reqLevel: 1 },
-  { id: "power_slash", name: "Power Slash", desc: "Heavy hit.", dmg: 18, manaCost: 8, reqLevel: 2 },
-  { id: "ice_shard", name: "Ice Shard", desc: "Ice damage.", dmg: 14, manaCost: 7, reqLevel: 2 },
-  { id: "fire_bolt", name: "Fire Bolt", desc: "Fire damage.", dmg: 16, manaCost: 8, reqLevel: 3 },
-  { id: "thorn_whip", name: "Thorn Whip", desc: "Nature damage.", dmg: 15, manaCost: 7, reqLevel: 3 },
-  { id: "shadow_bind", name: "Shadow Bind", desc: "Shadow damage.", dmg: 17, manaCost: 9, reqLevel: 4 },
-  { id: "greater_heal", name: "Greater Heal", desc: "Big heal.", heal: 25, manaCost: 14, reqLevel: 4 },
-  { id: "ultimate_burst", name: "Ultimate Burst", desc: "Huge damage.", dmg: 35, manaCost: 20, reqLevel: 6 },
+  { id: "strike", name: "Strike", desc: "Basic attack.", dmg: 8, reqLevel: 1, icon: "0,0" },
+  { id: "guard", name: "Guard", desc: "Reduce damage.", reqLevel: 1, icon: "1,0" },
+  { id: "first_aid", name: "First Aid", desc: "Heal.", heal: 10, manaCost: 5, reqLevel: 1, icon: "2,0" },
+  { id: "power_slash", name: "Power Slash", desc: "Heavy hit.", dmg: 18, manaCost: 8, reqLevel: 2, icon: "3,0" },
+  { id: "ice_shard", name: "Ice Shard", desc: "Ice damage.", dmg: 14, manaCost: 7, reqLevel: 2, icon: "0,1" },
+  { id: "fire_bolt", name: "Fire Bolt", desc: "Fire damage.", dmg: 16, manaCost: 8, reqLevel: 3, icon: "4,0" },
+  { id: "thorn_whip", name: "Thorn Whip", desc: "Nature damage.", dmg: 15, manaCost: 7, reqLevel: 3, icon: "5,0" },
+  { id: "shadow_bind", name: "Shadow Bind", desc: "Shadow damage.", dmg: 17, manaCost: 9, reqLevel: 4, icon: "6,0" },
+  { id: "greater_heal", name: "Greater Heal", desc: "Big heal.", heal: 25, manaCost: 14, reqLevel: 4, icon: "7,0" },
+  { id: "ultimate_burst", name: "Ultimate Burst", desc: "Huge damage.", dmg: 35, manaCost: 20, reqLevel: 6, icon: "0,2" },
 ];
 
 /* ---------------- ENEMIES ---------------- */
 const BIOMES: Record<BiomeKey, { enemies: { id: string; name: string; image: string }[] }> = {
   forest: {
     enemies: [
-      { id: "e1", name: "Wolf", image: "/enemies/forest/wolf.png" },
-      { id: "e2", name: "Treant", image: "/enemies/forest/treant.png" },
-      { id: "slime", name: "Slime", image: "/enemies/forest/slime.png" },
-      { id: "boss", name: "Forest Boss", image: "/enemies/forest/boss.png" },
+      { id: "e1", name: "Forest Imp", image: "/enemies/pack/Forest%20Imp.png" },
+      { id: "e2", name: "Forest Spider", image: "/enemies/pack/Forest%20Spider.png" },
+      { id: "slime", name: "Forest Boss Imp", image: "/enemies/pack/Forest%20Boss%20Imp.png" },
+      { id: "boss", name: "Forest Boss Imp", image: "/enemies/pack/Forest%20Boss%20Imp.png" },
     ],
   },
   ice: {
     enemies: [
-      { id: "ice1", name: "Frost Spirit", image: "/enemies/ice/spirit.png" },
-      { id: "ice2", name: "Snow Golem", image: "/enemies/ice/golem.png" },
-      { id: "yeti", name: "Yeti", image: "/enemies/ice/yeti.png" },
-      { id: "boss", name: "Ice Boss", image: "/enemies/ice/boss.png" },
+      { id: "ice1", name: "Frost Yetling", image: "/enemies/pack/Frost%20Yetling.png" },
+      { id: "ice2", name: "Frost Golem", image: "/enemies/pack/Frost%20Golem.png" },
+      { id: "yeti", name: "Frost Golem", image: "/enemies/pack/Frost%20Golem.png" },
+      { id: "boss", name: "Frost Boss Yeti", image: "/enemies/pack/Frost%20Boss%20Yeti.png" },
     ],
   },
   lava: {
     enemies: [
-      { id: "lava1", name: "Magma Imp", image: "/enemies/lava/imp.png" },
-      { id: "lava2", name: "Fire Beast", image: "/enemies/lava/beast.png" },
-      { id: "elemental", name: "Elemental", image: "/enemies/lava/elemental.png" },
-      { id: "boss_lava", name: "Lava Boss", image: "/enemies/lava/boss.png" },
+      { id: "lava1", name: "Fire Imp", image: "/enemies/pack/Fire%20Imp.png" },
+      { id: "lava2", name: "Fire Elemental", image: "/enemies/pack/Fire%20Elemental.png" },
+      { id: "elemental", name: "Fire Elemental", image: "/enemies/pack/Fire%20Elemental.png" },
+      { id: "boss_lava", name: "Volcano Drake Boss", image: "/enemies/pack/Volcano%20Drake%20Boss.png" },
     ],
   },
   shadow: {
     enemies: [
-      { id: "sh1", name: "Shadow Wraith", image: "/enemies/shadow/wraith.png" },
-      { id: "sh2", name: "Dark Knight", image: "/enemies/shadow/knight.png" },
-      { id: "shade", name: "Shade", image: "/enemies/shadow/shade.png" },
-      { id: "boss_shadow", name: "Shadow Boss", image: "/enemies/shadow/boss.png" },
+      { id: "sh1", name: "Night Imp", image: "/enemies/pack/Night%20Imp.png" },
+      { id: "sh2", name: "Reaper", image: "/enemies/pack/Reaper.png" },
+      { id: "shade", name: "Phantom Minotaur", image: "/enemies/pack/Phantom%20Minotaur.png" },
+      { id: "boss_shadow", name: "Phantom Minotaur", image: "/enemies/pack/Phantom%20Minotaur.png" },
     ],
   },
 };
@@ -103,22 +109,22 @@ const LOOT_TABLE: Record<BiomeKey, { shield: Item; helmet: Item; weapon: Item }>
   forest: {
     shield: { id: "forest_shield", name: "Bark Shield", slot: "shield", type: "armor", armor: 8, icon: "🛡️", rarity: "common" },
     helmet: { id: "forest_helm", name: "Leaf Helm", slot: "helmet", type: "helmet", armor: 6, icon: "🍃", rarity: "common" },
-    weapon: { id: "wood_sword", name: "Wood Sword", slot: "weapon", type: "weapon", damage: 6, icon: "🪵", rarity: "rare" },
+    weapon: { id: "wood_sword", name: "Thornbow", slot: "weapon", type: "weapon", damage: 6, icon: "weapon:3,1", rarity: "rare" },
   },
   ice: {
     shield: { id: "ice_shield", name: "Frost Guard", slot: "shield", type: "armor", armor: 10, icon: "🧊", rarity: "common" },
     helmet: { id: "ice_helm", name: "Glacier Helm", slot: "helmet", type: "helmet", armor: 8, icon: "❄️", rarity: "rare" },
-    weapon: { id: "ice_sword", name: "Ice Sword", slot: "weapon", type: "weapon", damage: 10, icon: "🗡️", rarity: "rare" },
+    weapon: { id: "ice_sword", name: "Frostblade", slot: "weapon", type: "weapon", damage: 10, icon: "weapon:5,2", rarity: "rare" },
   },
   lava: {
     shield: { id: "lava_shield", name: "Cinder Shield", slot: "shield", type: "armor", armor: 14, icon: "🔥", rarity: "rare" },
     helmet: { id: "lava_helm", name: "Inferno Helm", slot: "helmet", type: "helmet", armor: 12, icon: "🌋", rarity: "rare" },
-    weapon: { id: "magma_blade", name: "Magma Blade", slot: "weapon", type: "weapon", damage: 16, icon: "🩸", rarity: "epic" },
+    weapon: { id: "magma_blade", name: "Magma Axe", slot: "weapon", type: "weapon", damage: 16, icon: "weapon:1,5", rarity: "epic" },
   },
   shadow: {
     shield: { id: "shadow_shield", name: "Void Guard", slot: "shield", type: "armor", armor: 18, icon: "🌑", rarity: "rare" },
     helmet: { id: "shadow_helm", name: "Night Crown", slot: "helmet", type: "helmet", armor: 16, icon: "👑", rarity: "epic" },
-    weapon: { id: "shadow_reaper", name: "Shadow Reaper", slot: "weapon", type: "weapon", damage: 22, icon: "🗡️", rarity: "epic" },
+    weapon: { id: "shadow_reaper", name: "Shadow Staff", slot: "weapon", type: "weapon", damage: 22, icon: "weapon:1,7", rarity: "epic" },
   },
 };
 
@@ -151,6 +157,7 @@ function Fight() {
   const [enemyFlash, setEnemyFlash] = useState(false);
   const [isDead, setIsDead] = useState(false);
   const [victoryMessage, setVictoryMessage] = useState("");
+  const [strikeAnimating, setStrikeAnimating] = useState(false);
 
   /* ---------------- LOAD DATA ---------------- */
   useEffect(() => {
@@ -249,6 +256,10 @@ function Fight() {
 
     const powerMult = (skill.dmg || 10) / 10;
     const damage = Math.floor(player.atk * powerMult * (Math.random() * 0.4 + 0.8));
+    if (skill.id === "strike") {
+      setStrikeAnimating(true);
+      setTimeout(() => setStrikeAnimating(false), 520);
+    }
     triggerFlash(false);
 
     const newHp = Math.max(0, enemy.hp - damage);
@@ -369,12 +380,19 @@ function Fight() {
       <div style={S.arena}>
         <div style={{ ...S.card, background: playerFlash ? "#7f1d1d" : "#111827" }}>
           <h3>{player.name} (LV {playerLevel})</h3>
-          <img src={player.image} style={S.sprite} />
+          <AnimatedCharacter image={player.image} />
           <Bar label="HP" value={player.hp} max={player.maxHp} color="#22c55e" />
           <Bar label="MP" value={playerMana} max={maxMana} color="#3b82f6" />
         </div>
 
         <div style={{ fontSize: 40, fontWeight: "bold" }}>VS</div>
+
+        {strikeAnimating && (
+          <div className="strike-effect" aria-hidden="true">
+            <div className="strike-sprite strike-color" />
+            <div className="strike-sprite strike-emission" />
+          </div>
+        )}
 
         <div
           style={{
@@ -385,7 +403,7 @@ function Fight() {
           }}
         >
           <h3>{enemy.name}</h3>
-          <img src={enemy.image} style={S.sprite} />
+          <MonsterSprite src={enemy.image} />
           {isDead && <div style={S.killOverlay}>{victoryMessage}</div>}
           <Bar label="HP" value={enemy.hp} max={enemy.maxHp} color="#ef4444" />
         </div>
@@ -399,7 +417,7 @@ function Fight() {
             disabled={turn !== "player" || gameOver || playerMana < (s.manaCost || 0)}
             onClick={() => useSkill(s)}
           >
-            {s.name}
+            <SkillIcon icon={s.icon} /><span>{s.name}</span>
             <div style={{ fontSize: 10 }}>{s.manaCost ? `MP ${s.manaCost}` : "FREE"}</div>
           </button>
         ))}
@@ -423,12 +441,25 @@ function Bar({ label, value, max, color }: any) {
   );
 }
 
+function SkillIcon({ icon }: { icon?: string }) {
+  const [x, y] = (icon ?? "0,0").split(",").map(Number);
+  return <span aria-hidden="true" style={{ display: "inline-block", width: 32, height: 32, marginRight: 6, verticalAlign: "middle", backgroundImage: "url('/icons/Free_Skills.png')", backgroundPosition: `${-x * 32}px ${-y * 32}px`, imageRendering: "pixelated" }} />;
+}
+
+function MonsterSprite({ src }: { src: string }) {
+  const frameCount = src.includes("Volcano%20Drake") || src.includes("Frost%20Boss") ? 4 :
+    src.includes("Forest%20Boss") || src.includes("Phantom%20Minotaur") || src.includes("Frost%20Golem") ? 3 :
+    src.includes("Fire%20Elemental") ? 4 : src.includes("Fire%20Imp") ? 3 : 2;
+
+  return <div aria-label="Enemy sprite" role="img" style={{ ...S.sprite, width: 180, height: 180, backgroundImage: `url(${src})`, backgroundSize: `${frameCount * 100}% 100%`, backgroundPosition: "0 0", backgroundRepeat: "no-repeat" }} />;
+}
+
 /* ---------------- STYLES ---------------- */
 const S: Record<string, React.CSSProperties> = {
   page: { minHeight: "100vh", backgroundImage: "url('/biomes/fight.png')", backgroundSize: "cover", color: "white", padding: 24, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" },
   arena: { display: "flex", justifyContent: "center", alignItems: "center", gap: 40, marginTop: 20, background: "rgba(0,0,0,0.5)", padding: "20px", borderRadius: "15px", position: "relative" },
-  card: { width: 220, padding: 16, border: "3px solid white", transition: "all 1.5s ease-in-out", position: "relative" },
-  sprite: { width: 120, height: 120, objectFit: "contain", imageRendering: "pixelated", marginLeft: 15 },
+  card: { width: 220, padding: 16, border: "3px solid white", transition: "all 1.5s ease-in-out", position: "relative", display: "flex", flexDirection: "column", alignItems: "center" },
+  sprite: { width: 120, height: 120, objectFit: "contain", imageRendering: "pixelated", margin: "0 auto" },
   controls: { marginTop: 30, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, width: "100%", maxWidth: 400 },
   btn: { padding: "10px", fontSize: "14px", cursor: "pointer", background: "#1e293b", color: "white", border: "2px solid #334155", borderRadius: "8px", fontWeight: "bold" },
   log: { marginTop: 20, width: "100%", maxWidth: 450, height: 100, overflowY: "auto", background: "rgba(0,0,0,0.8)", padding: 15, fontSize: 13, textAlign: "left", borderLeft: "4px solid #3b82f6" },

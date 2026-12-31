@@ -138,6 +138,7 @@ export default function ForestPage() {
 
   return (
     <div style={S.bgforest}>
+      <div className="damp-dungeon-decorations" aria-hidden="true" />
       <style>{`
         @keyframes bossPulse {
           0% { filter: drop-shadow(0 0 2px red); transform: scale(1); }
@@ -235,13 +236,14 @@ const S: Record<string, React.CSSProperties> = {
     padding: 24,
     color: "white",
     fontFamily: "sans-serif",
+    position: "relative",
   },
   title: { textAlign: "center", textShadow: "2px 2px #000", marginBottom: "20px" },
   tile: {
     width: TILE_SIZE,
     height: TILE_SIZE,
     position: "relative",
-    background: "#1f2933",
+    background: "linear-gradient(135deg, #27392f, #17231f 55%, #101716)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",

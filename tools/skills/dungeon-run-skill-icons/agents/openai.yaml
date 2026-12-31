@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dungeon Run Skill Icons"
+  short_description: "Add RPG skills and pixel-art icons to Dungeon Run"
+  default_prompt: "Use $dungeon-run-skill-icons to add or update a Dungeon Run skill and its icon assets."

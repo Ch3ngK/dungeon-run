@@ -6,6 +6,7 @@ import {
   IDLE_CONFIRMATION_MS,
   LANDMARK_SAMPLE_INTERVAL_MS,
   markRecentFramesIdle,
+  markRecentFramesTransition,
   type DatasetLabel,
   type LandmarkSession,
 } from "@/lib/dataset/landmark-session";
@@ -198,6 +199,21 @@ export default function DataCollectionPage() {
     setLabel("idle");
   }
 
+  function markTransition() {
+    const currentSession = sessionRef.current;
+    if (!currentSession) return;
+
+    const elapsedMs = Math.round(performance.now() - sessionStartPerfRef.current);
+    const updatedSession = {
+      ...currentSession,
+      frames: markRecentFramesTransition(currentSession.frames, elapsedMs),
+    };
+    sessionRef.current = updatedSession;
+    labelRef.current = "transition";
+    setSession(updatedSession);
+    setLabel("transition");
+  }
+
   function downloadSession() {
     const currentSession = sessionRef.current;
     if (!currentSession) return;
@@ -265,9 +281,13 @@ export default function DataCollectionPage() {
           <button onClick={markIdle} disabled={!canMarkIdle}>
             Mark previous 10 seconds idle
           </button>
+          <button onClick={markTransition} disabled={!recording}>
+            Mark transition (previous 5 seconds)
+          </button>
+          <button onClick={() => chooseLabel("other")} disabled={!recording}>Label other</button>
         </div>
         <p style={styles.copy}>
-          Mark idle after ten seconds without exercise activity. The previous ten seconds are relabelled idle, and later frames remain idle until you select push-up or squat.
+          Mark idle after ten seconds without exercise activity. Mark transition when changing activities; it relabels the previous five seconds and continues until you select another label. Transition frames are excluded from model training.
         </p>
         <p style={styles.copy}>
           Frames: {frameCount} · Unlabelled: {unlabeledFrames} · Session: {session?.sessionId ?? "not started"}

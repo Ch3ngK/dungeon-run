@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { DragDropProvider, DragOverlay, useDragOperation, useDraggable, useDroppable } from "@dnd-kit/react";
 import "@/app/tooltip.css";
 
 /* ---------------- TYPES & CONSTANTS ---------------- */
@@ -30,6 +31,10 @@ const WORKOUT_BASE_STR = 10;
 const WORKOUT_BASE_AGI = 0;
 const ATK_PER_STR_POINT = 1;
 const MANA_PER_AGI_POINT = 5;
+
+function AnimatedCharacter({ gender, className = "" }: { gender: "guy" | "girl"; className?: string }) {
+  return <div className={`pipoya-character ${gender} ${className}`} role="img" aria-label={`${gender} animated character`} />;
+}
 
 const initialSlots: Record<Slot, Item | null> = { head: null, leftHand: null, rightHand: null };
 const xpNeededForNext = (level: number) => level * 100;
@@ -103,6 +108,10 @@ function itemStatLine(it: Item) {
   return `Armor +${armor}`; // helmet
 }
 
+function AmbientParticles() {
+  return <div className="ambient-layer ambient-page-particles" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <span className={`ember ember-${index % 6}`} key={index} />)}</div>;
+}
+
 export default function EquipmentPage() {
   const [inventory, setInventory] = useState<Item[]>([]);
   const [slots, setSlots] = useState<Record<Slot, Item | null>>(initialSlots);
@@ -112,6 +121,7 @@ export default function EquipmentPage() {
   const [workout, setWorkout] = useState({ strength: WORKOUT_BASE_STR, agility: WORKOUT_BASE_AGI });
   const [isLoaded, setIsLoaded] = useState(false);
   const [equippedSkillIds, setEquippedSkillIds] = useState<string[]>([]);
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
 
   // --- STAT CALCULATIONS ---
   const equipped = useMemo(() => Object.values(slots).filter(Boolean) as Item[], [slots]);
@@ -251,6 +261,18 @@ export default function EquipmentPage() {
 
   return (
     <main style={S.page}>
+      <AmbientParticles />
+      <DragDropProvider
+        onDragStart={(event) => setActiveDragId(event.operation.source ? String(event.operation.source.id) : null)}
+        onDragEnd={(event) => {
+          setActiveDragId(null);
+          if (event.canceled) return;
+          if (!event.operation.source) return;
+          const itemId = String(event.operation.source.id);
+          const slot = event.operation.target ? String(event.operation.target.id) : "";
+          if (slot === "head" || slot === "leftHand" || slot === "rightHand") onDrop(slot, itemId);
+        }}
+      >
       <div style={S.bg}>
         <div style={S.panel}>
           <h1 style={S.title}>EQUIPMENT</h1>
@@ -309,52 +331,14 @@ export default function EquipmentPage() {
                     const item = normalizeItem(rawItem)!;
                     const border = TYPE_BORDER[item.type];
                     return (
-                      <div
+                      <DraggableItem
                         key={`${item.id}-${idx}`}
-                        draggable
-                        onDragStart={(e) => e.dataTransfer.setData("item", item.id)}
+                        item={item}
+                        border={border}
+                        onDelete={() => deleteItem(item.id)}
                         style={{ ...S.item, position: "relative", borderColor: border }}
                         className="tooltip-container"
-                      >
-                        <button
-                          style={S.deleteBtn}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteItem(item.id);
-                          }}
-                        >
-                          ×
-                        </button>
-
-                        {/* ✅ inventory item symbol */}
-                        <div style={{ fontSize: 34 }}>{item.icon || TYPE_ICON[item.type]}</div>
-
-                        <div style={{ fontSize: 12, fontWeight: 800 }}>{item.name}</div>
-
-                        <div
-                          style={{
-                            marginTop: 6,
-                            fontSize: 10,
-                            fontWeight: 900,
-                            padding: "2px 6px",
-                            border: `1px solid ${border}`,
-                            display: "inline-block",
-                            opacity: 0.95,
-                          }}
-                        >
-                          {TYPE_LABEL[item.type]}
-                        </div>
-
-                        <div className="tooltip">
-                          <strong>
-                            {item.icon || TYPE_ICON[item.type]} {item.name}
-                          </strong>
-                          <div>{itemStatLine(item)}</div>
-                          <div style={{ opacity: 0.8, marginTop: 4 }}>
-                            Equip to: {item.type === "helmet" ? "HEAD" : "L-HAND / R-HAND"}
-                          </div>
-                        </div>
-                      </div>
+                      />
                     );
                   })
                 )}
@@ -365,7 +349,7 @@ export default function EquipmentPage() {
             <div style={S.characterWrap}>
               <div style={S.characterRow}>
                 <div style={S.characterFrame}>
-                  <img src={gender === "guy" ? "/guy.png" : "/girl.png"} style={S.characterImg} alt="avatar" />
+                  <AnimatedCharacter gender={gender} />
                   <SlotBox slot="head" label="HEAD" top="10%" left="43%" slots={slots} onDrop={onDrop} onUnequip={onUnequip} />
                   <SlotBox slot="leftHand" label="L-HAND" top="55%" left="20%" slots={slots} onDrop={onDrop} onUnequip={onUnequip} />
                   <SlotBox slot="rightHand" label="R-HAND" top="55%" left="72%" slots={slots} onDrop={onDrop} onUnequip={onUnequip} />
@@ -400,35 +384,55 @@ export default function EquipmentPage() {
           </div>
         </div>
       </div>
+      <DragOverlay dropAnimation={null}>{activeDragId ? <DragPreview item={inventory.find((entry) => entry.id === activeDragId) ?? null} /> : null}</DragOverlay>
+      </DragDropProvider>
     </main>
   );
 }
 
 /* ---------------- HELPER COMPONENTS ---------------- */
+function DraggableItem({ item, border, onDelete, style, className }: { item: Item; border: string; onDelete: () => void; style?: React.CSSProperties; className?: string }) {
+  const { ref, isDragging } = useDraggable({ id: item.id, data: { item } });
+  return <div ref={ref} style={{ ...style, opacity: isDragging ? 0.35 : 1 }} className={className}>
+    <button style={S.deleteBtn} onClick={(event) => { event.stopPropagation(); onDelete(); }}>×</button>
+    <ItemIcon icon={item.icon || TYPE_ICON[item.type]} size={34} />
+    <div style={{ fontSize: 12, fontWeight: 800 }}>{item.name}</div>
+    <div style={{ marginTop: 6, fontSize: 10, fontWeight: 900, padding: "2px 6px", border: `1px solid ${border}`, display: "inline-block", opacity: 0.95 }}>{TYPE_LABEL[item.type]}</div>
+  </div>;
+}
+
+function DragPreview({ item }: { item: Item | null }) {
+  if (!item) return null;
+  return <div style={{ padding: 12, border: "3px solid #fbbf24", background: "#17231f", boxShadow: "4px 4px #000", imageRendering: "pixelated" }}><ItemIcon icon={item.icon || TYPE_ICON[item.type]} size={48} /></div>;
+}
+
+function ItemIcon({ icon, size }: { icon?: string; size: number }) {
+  if (!icon?.startsWith("weapon:")) return <span style={{ fontSize: size }}>{icon}</span>;
+  const [x, y] = icon.slice(7).split(",").map(Number);
+  return <span aria-hidden="true" style={{ display: "inline-block", width: size, height: size, backgroundImage: "url('/icons/32x32_PixelWeapons_Free.png')", backgroundPosition: `${-x * 32}px ${-y * 32}px`, backgroundSize: "448px 448px", imageRendering: "pixelated", verticalAlign: "middle" }} />;
+}
+
 function SlotBox({ slot, label, slots, onDrop, onUnequip, top, left }: any) {
   const item = slots[slot] as Item | null;
   const hint = slot === "head" ? "helmet only" : "weapon/shield";
+  const { ref, isDropTarget } = useDroppable({ id: slot });
 
   return (
     <div
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        const id = e.dataTransfer.getData("item");
-        if (id) onDrop(slot, id);
-      }}
       onDoubleClick={() => onUnequip(slot)}
+      ref={ref}
       style={{
         ...S.slot,
         top,
         left,
         cursor: item ? "pointer" : "default",
-        borderColor: item ? "#fff" : "#00ffd5",
+        borderColor: isDropTarget ? "#fbbf24" : item ? "#fff" : "#00ffd5",
       }}
       className="tooltip-container"
     >
       {item ? (
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 26 }}>{item.icon}</div>
+          <ItemIcon icon={item.icon} size={26} />
           <div style={{ fontSize: 10, fontWeight: 800 }}>{item.name}</div>
         </div>
       ) : (
@@ -463,10 +467,10 @@ function StatBar({ label, value, max, color }: any) {
 
 /* ---------------- STYLES ---------------- */
 const S: Record<string, React.CSSProperties> = {
-  page: { minHeight: "100vh", background: "#0f172a", display: "flex", justifyContent: "center", alignItems: "center" },
-  bg: { minHeight: "100vh", width: "100vw", backgroundImage: "url('/home-hub.png')", backgroundSize: "100% 100%", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 },
-  panel: { width: "min(1100px, 95vw)", padding: 24, background: "#f3e5c0", border: "6px solid #4b2e1e", boxShadow: "10px 10px 0 rgba(0,0,0,0.6)" },
-  title: { textAlign: "center", marginBottom: 10, letterSpacing: 2, color: "#4b2e1e" },
+  page: { minHeight: "100vh", background: "#0f1210", display: "flex", justifyContent: "center", alignItems: "center" },
+  bg: { minHeight: "100vh", width: "100vw", backgroundImage: "url('/dungeon-hub-bg.png')", backgroundSize: "cover", backgroundPosition: "center", imageRendering: "pixelated", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 },
+  panel: { width: "min(1100px, 95vw)", padding: 24, background: "rgba(20, 25, 21, 0.94)", color: "#f6f1d9", border: "5px solid #9b9b88", boxShadow: "8px 8px 0 rgba(0,0,0,0.7)" },
+  title: { textAlign: "center", marginBottom: 10, letterSpacing: 2, color: "#d3c77c", textShadow: "3px 3px #111" },
   topBar: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 },
   topBarMid: { display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap" },
   btn: { padding: "6px 12px", border: "3px solid #4b2e1e", background: "#9ee6ff", cursor: "pointer", fontWeight: 600 },

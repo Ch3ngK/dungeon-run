@@ -147,7 +147,7 @@ export default function IceTemplePage() {
   /* ---------------- RENDER ---------------- */
   return (
     <div style={S.bgIce}>
-      <div style={{ padding: 10, position: "relative" }}>
+      <div style={{ padding: 10, position: "relative", width: "fit-content", margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <h1 style={S.title}>❄️ Ice Temple</h1>
 
         <div style={S.grid}>

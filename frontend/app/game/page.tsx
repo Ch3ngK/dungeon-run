@@ -46,6 +46,10 @@ const THEME: Record<string, { accent: string; glow: string; panel: string }> = {
   shadow: { accent: "#a78bfa", glow: "rgba(167,139,250,0.35)", panel: "rgba(10,6,20,0.72)" },
 };
 
+function AmbientParticles() {
+  return <div className="ambient-layer ambient-page-particles" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <span className={`ember ember-${index % 6}`} key={index} />)}</div>;
+}
+
 export default function GameBiomeSelectPage() {
   const [index, setIndex] = useState(0);
   const biome = BIOMES[index];
@@ -145,6 +149,7 @@ export default function GameBiomeSelectPage() {
 
   return (
     <main style={{ ...S.bg, ["--accent" as any]: theme.accent, ["--glow" as any]: theme.glow }}>
+      <AmbientParticles />
       <div style={S.shell}>
         {/* TOP BAR */}
         <div style={S.topBar}>
@@ -279,8 +284,8 @@ const S: Record<string, React.CSSProperties> = {
   bg: {
     minHeight: "100vh",
     width: "100vw",
-    backgroundImage: "url('/home-hub.png')",
-    backgroundSize: "100% 100%",
+    backgroundImage: "url('/dungeon-hub-bg.png')",
+    backgroundSize: "cover",
     backgroundRepeat: "no-repeat",
     backgroundPosition: "center",
     imageRendering: "pixelated",

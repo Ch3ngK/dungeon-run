@@ -1,117 +1,47 @@
 "use client";
+
 import { useState } from "react";
 
+const actions = [
+  ["⚔", "START DUNGEON", "Choose a path and face what waits below.", "/game"],
+  ["✦", "TRAIN", "Turn your real-world reps into power.", "/workout"],
+  ["◈", "EQUIPMENT", "Review your gear and abilities.", "/equipment"],
+  ["▥", "LEADERBOARD", "See how your run stacks up.", "/leaderboard"],
+];
+
 export default function HomeHub() {
-  const [hover, setHover] = useState<string | null>(null);
-
-  const go = (path: string) => (window.location.href = path);
-
-  const btnStyle = (key: string): React.CSSProperties => {
-    const isHover = hover === key;
-    return {
-      ...styles.btn,
-      transform: isHover ? "translateY(-2px) scale(1.01)" : "translateY(0px) scale(1)",
-      filter: isHover ? "brightness(1.08)" : "brightness(1)",
-    };
-  };
+  const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <div style={styles.bg}>
-      <div style={styles.panel}>
-        <h1 style={styles.title}>📜 PLAYER HUB</h1>
-
-        <div style={styles.grid}>
-          <button
-            style={btnStyle("dungeon")}
-            onMouseEnter={() => setHover("dungeon")}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => go("/game")}
-          >
-            🗺️ START DUNGEON
-          </button>
-
-          <button
-            style={btnStyle("train")}
-            onMouseEnter={() => setHover("train")}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => go("/workout")}
-          >
-            💪 TRAIN
-          </button>
-
-          <button
-            style={btnStyle("equip")}
-            onMouseEnter={() => setHover("equip")}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => go("/equipment")}
-          >
-            ⚔️ EQUIPMENT
-          </button>
-
-          <button
-            style={btnStyle("lead")}
-            onMouseEnter={() => setHover("lead")}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => go("/leaderboard")}
-          >
-            🏆 LEADERBOARD
-          </button>
-        </div>
+    <main className="hub-screen">
+      <div className="hub-vignette" aria-hidden="true" />
+      <div className="ambient-layer ambient-page-particles" aria-hidden="true">
+        {Array.from({ length: 18 }, (_, index) => <span className={`ember ember-${index % 6}`} key={index} />)}
       </div>
-    </div>
+      <section className="hub-content">
+        <header className="hub-header">
+          <div className="hub-brand"><span>DR</span><div><b>DUNGEON RUN</b><small>PLAYER HUB</small></div></div>
+          <div className="hub-level"><small>HERO LEVEL</small><b>01</b></div>
+        </header>
+
+        <div className="hub-divider" />
+        <p className="hub-kicker">WELCOME BACK, ADVENTURER</p>
+        <h1 className="hub-title">YOUR JOURNEY<br /><em>CONTINUES</em></h1>
+
+        <div className="hub-stats">
+          <span><b>10</b> STR</span><span><b>00</b> AGI</span><span><b>0</b> DUNGEONS CLEARED</span>
+        </div>
+
+        <nav className="hub-menu" aria-label="Player hub menu">
+          {actions.map(([icon, title, copy, path]) => {
+            const active = hovered === title;
+            return <button key={title} className={`hub-action ${active ? "active" : ""}`} onClick={() => (window.location.href = path)} onMouseEnter={() => setHovered(title)} onMouseLeave={() => setHovered(null)}>
+              <span className="hub-action-icon">{icon}</span><span className="hub-action-copy"><b>{title}</b><small>{copy}</small></span><strong>›</strong>
+            </button>;
+          })}
+        </nav>
+        <p className="hub-footer">LOCAL SAVE FILE · READY <span>•</span> v0.3.8</p>
+      </section>
+    </main>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  bg: {
-    minHeight: "100vh",
-    width: "100vw",
-    backgroundImage: "url('/home-hub.png')",
-    backgroundSize: "100% 100%",
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: "center",
-    imageRendering: "pixelated",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  panel: {
-    // 📜 scroll look
-    background:
-      "linear-gradient(180deg, rgba(255,245,210,0.95) 0%, rgba(230,200,140,0.95) 100%)",
-    border: "5px solid rgba(70,40,20,0.95)",
-    boxShadow: "10px 10px rgba(0,0,0,0.65)",
-    padding: 22,
-    textAlign: "center",
-    maxWidth: 440,
-    width: "min(92vw, 440px)",
-  },
-  title: {
-    margin: 0,
-    marginBottom: 14,
-    fontSize: 20,
-    color: "#2b1a10",
-    textShadow: "2px 2px rgba(255,255,255,0.35)",
-    letterSpacing: 2,
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "1fr",
-    gap: 10,
-  },
-  btn: {
-    padding: "12px 14px",
-    border: "4px solid rgba(50,28,14,0.95)",
-    boxShadow: "4px 4px rgba(0,0,0,0.55)",
-    background: "linear-gradient(180deg, #ffd36f 0%, #f59e0b 55%, #b45309 100%)",
-    cursor: "pointer",
-    fontSize: 13,
-    color: "#1a1206",
-    fontWeight: 900,
-    letterSpacing: 1,
-    transition: "transform 0.12s ease, filter 0.12s ease",
-  },
-};
-
-

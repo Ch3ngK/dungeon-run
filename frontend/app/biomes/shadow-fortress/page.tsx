@@ -175,7 +175,7 @@ export default function ShadowDungeonPage() {
 
   return (
     <div style={S.bgShadow}>
-      <div style={{ position: "relative" }}>
+      <div style={{ position: "relative", width: "fit-content", margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <h1 style={S.title}>🌑 Shadow Dungeon</h1>
 
         <div style={{ ...S.grid, gridTemplateColumns: `repeat(${MAP_DIM}, ${TILE_SIZE}px)` }}>
