@@ -138,6 +138,20 @@ These figures show exploratory, single-participant validation data. They are not
 
 *The highlighted regions show the relabeled idle buffer and the transition interval excluded from the initial three-class model.*
 
+### Hard-negative feature investigation
+
+The following exploratory plots compare validation windows from labeled squats and the two fake-squat stretches. After the first two seconds, median normalized hip-chain motion was 0.239 for labeled squat windows and 0.084–0.090 for fake-squat windows. The distributions overlap, so this is evidence for a useful signal, not a validated threshold.
+
+![Hip-chain motion over time with the first two seconds marked](../ml/hip-chain-after-setup.png)
+
+*The dashed line marks two seconds after each label stretch begins. Large fake-squat spikes occur before it; later fake-squat motion is usually lower than in the labeled squat stretch.*
+
+![Hip-chain motion, hip-angle change and shoulder movement across validation windows](../ml/hip-chain-comparison.png)
+
+*Marker shape identifies labeled squat, first other stretch and second other stretch. Color shows signed shoulder movement; positive values mean down.*
+
+On the current eight-feature Gradient Boosting run, the model predicted 242 of 261 fake-squat windows as `other`, 12 as `squat`, 6 as `idle` and 1 as `pushup`. The squat-window errors cluster early in the stretches. These are window predictions, not false rep counts; event-level behavior has not been evaluated. The analysis uses two validation sessions from one participant, and the reserved test session remains untouched.
+
 ## Mobile strategy
 
 Use the web app to establish the baseline and dataset pipeline first. **React Native with TypeScript and an Android-first proof of concept** is the preferred starting point, subject to measurements on a physical device.

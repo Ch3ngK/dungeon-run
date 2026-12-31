@@ -31,6 +31,9 @@ def build_rows(data_dir, manifest_path):
 
     for split, filename in load_assignments(manifest_path):
         session_path = data_dir / filename
+        if not session_path.exists():
+            # Keep newly collected hard-negative sessions in their own local folder.
+            session_path = data_dir.parent / "incorrect_reps" / filename
         session = json.loads(session_path.read_text(encoding="utf-8"))
         session_rows = build_feature_rows(session, split, windowms=500)
         # Transition labels are retained in the recording but excluded from
@@ -56,7 +59,8 @@ feature_columns = [
     "knee_change",
     "torso_angle",
     "shoulder_vertical_change",
-    "hip_chain_motion"
+    "hip_chain_motion",
+    "hip_angle_change",
 ]
 
 train_rows = table[table["split"] == "train"]
@@ -257,6 +261,7 @@ label_colors = {
     "idle": "#8c8c8c",
     "pushup": "#2f80ed",
     "squat": "#27ae60",
+    "other": "#9b51e0",
 }
 
 figure, (label_axis, confidence_axis) = plt.subplots(
@@ -423,4 +428,45 @@ first_squat_feature_ms = int(
 print(
     "Delay from squat label onset to first usable squat feature:",
     f"{(first_squat_feature_ms - transition_end_ms) / 1000:.2f} seconds",
+)
+
+validation_results = validation_rows[
+    [
+        "session_id",
+        "timestamp_ms",
+        "label",
+        "hip_chain_motion",
+        "hip_angle_change",
+        "shoulder_vertical_change",
+    ]
+].copy()
+validation_results["predicted"] = boost_predictions
+
+# Times are milliseconds within each session.
+fake_squat_spans = [
+    ("94145f3b-65a7-471a-b8d3-841ea662c079", 1999, 17904),
+    ("ad9d745b-5fc8-4e79-8840-4e3edc5ec200", 1205, 16826),
+]
+
+fake_squat_mask = pd.Series(False, index=validation_results.index)
+for session_id, start_ms, end_ms in fake_squat_spans:
+    fake_squat_mask |= (
+        validation_results["session_id"].eq(session_id)
+        & validation_results["timestamp_ms"].between(start_ms, end_ms)
+    )
+
+fake_squat_results = validation_results.loc[fake_squat_mask]
+
+print("Fake-squat prediction counts:")
+print(fake_squat_results["predicted"].value_counts())
+
+squat_mistakes = fake_squat_results[
+    fake_squat_results["predicted"].eq("squat")
+]
+print("Fake-squat windows predicted as squat:")
+print(
+    squat_mistakes[
+        ["timestamp_ms", "hip_chain_motion", "hip_angle_change",
+         "shoulder_vertical_change"]
+    ].to_string(index=False)
 )

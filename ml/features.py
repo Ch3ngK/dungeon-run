@@ -11,6 +11,7 @@ type feature_vector = tuple[
     float | None,  # torso_angle
     float | None,  # shoulder_vertical_change
     float | None,  # hip_chain_motion
+    float | None,  # hip_angle_change
 ]
 
 SIDE_INDICES = {
@@ -194,6 +195,15 @@ def build_feature_vector(session, end_index, window_ms) -> feature_vector | None
         ankle_index,
     ) = knee_indices
 
+    # Keep the hip angle on the same side as the selected hip and knee.
+    hip_shoulder_index = 11 if hip_index == 23 else 12
+    hip_angle_indices = (hip_shoulder_index, hip_index, knee_index)
+    if (
+        not has_visible_landmarks(start_frame, hip_angle_indices)
+        or not has_visible_landmarks(end_frame, hip_angle_indices)
+    ):
+        return None
+
     elbow_angle = angle_deg(
         point_xy(start_frame["landmarks"][shoulder_index]),
         point_xy(start_frame["landmarks"][elbow_index]),
@@ -298,7 +308,28 @@ def build_feature_vector(session, end_index, window_ms) -> feature_vector | None
     elbow_change = end_elbow_angle - elbow_angle
     knee_change = end_knee_angle - knee_angle
 
-    return (elbow_angle, knee_angle, elbow_change, knee_change, torso_angle, shoulder_vertical_change, hip_chain_motion)
+    start_hip_angle = angle_deg(
+        point_xy(start_frame["landmarks"][hip_shoulder_index]),
+        point_xy(start_frame["landmarks"][hip_index]),
+        point_xy(start_frame["landmarks"][knee_index]),
+        image_width,
+        image_height,
+    )
+
+    end_hip_angle = angle_deg(
+        point_xy(end_frame["landmarks"][hip_shoulder_index]),
+        point_xy(end_frame["landmarks"][hip_index]),
+        point_xy(end_frame["landmarks"][knee_index]),
+        image_width,
+        image_height,
+    )
+
+    if start_hip_angle is None or end_hip_angle is None:
+        return None
+
+    hip_angle_change = end_hip_angle - start_hip_angle
+
+    return (elbow_angle, knee_angle, elbow_change, knee_change, torso_angle, shoulder_vertical_change, hip_chain_motion, hip_angle_change)
 
 def build_feature_rows(session, split, windowms):
     rows = []
@@ -313,7 +344,7 @@ def build_feature_rows(session, split, windowms):
         (elbow_angle, knee_angle, 
         elbow_change, knee_change, 
         torso_angle, shoulder_vertical_change, 
-        hip_chain_motion) = feature_vector
+        hip_chain_motion, hip_angle_change) = feature_vector
 
         rows.append(
             {
@@ -328,7 +359,8 @@ def build_feature_rows(session, split, windowms):
                 "knee_change": knee_change,
                 "torso_angle": torso_angle,
                 "shoulder_vertical_change": shoulder_vertical_change,
-                "hip_chain_motion": hip_chain_motion
+                "hip_chain_motion": hip_chain_motion,
+                "hip_angle_change": hip_angle_change
             }
         )
 
